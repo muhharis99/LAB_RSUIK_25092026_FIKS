@@ -1,0 +1,1000 @@
+DOKUMENTASI WHATSAPP GATEWAY LAB
+================================
+
+Repository:
+https://github.com/muhharis99/lab_wa_new.git
+
+Branch:
+main
+
+Teknologi:
+- Node.js
+- Express
+- whatsapp-web.js
+- Puppeteer
+- LocalAuth
+- dotenv
+- pino
+- qrcode
+- qrcode-terminal
+
+Node.js minimum:
+>= 18
+
+Environment yang digunakan saat pengembangan:
+Node.js v20.11.1
+Windows + Laragon / Git Bash
+
+
+1. TUJUAN SISTEM
+================
+
+WhatsApp Gateway ini digunakan oleh sistem laboratorium untuk mengirim hasil pemeriksaan
+laboratorium melalui WhatsApp.
+
+Pesan dikirim dari aplikasi laboratorium ke gateway:
+
+    http://192.168.0.93:9000/send
+
+Gateway kemudian:
+1. Membaca nomor WhatsApp tujuan.
+2. Membaca message/caption.
+3. Mengambil nomor registrasi dari 7 karakter pertama message.
+4. Membentuk URL PDF hasil laboratorium.
+5. Mengambil file PDF dari server lab.
+6. Mengirim PDF sebagai attachment/document WhatsApp.
+7. Menggunakan sisa message sebagai caption PDF.
+
+
+2. KONFIGURASI NETWORK
+======================
+
+JANGAN MENGUBAH konfigurasi berikut karena aplikasi lab sudah bergantung pada konfigurasi ini.
+
+IP Gateway:
+    192.168.0.93
+
+Port Gateway:
+    9000
+
+Host Node.js:
+    0.0.0.0
+
+Endpoint utama:
+    POST http://192.168.0.93:9000/send
+
+Server sumber PDF:
+    192.168.0.16
+
+Path dasar PDF:
+    http://192.168.0.16/serverx/assets/rme/pdf/172.16.18.18/
+
+Format file PDF:
+    Hasil-Pemeriksaan-Laboratorium-{NO_REG}.pdf
+
+
+3. INSTALLASI
+=============
+
+Masuk ke folder project:
+
+    cd C:\laragon\www\lab_wa_gateway
+
+Install dependency:
+
+    npm install
+
+Apabila muncul error:
+
+    Cannot find module 'dotenv'
+
+jalankan:
+
+    npm install dotenv
+
+Apabila muncul:
+
+    Cannot find module 'qrcode-terminal'
+
+jalankan:
+
+    npm install qrcode-terminal
+
+Apabila npm install sudah selesai, jalankan:
+
+    npm start
+
+Alternatif:
+
+    node server.js
+
+
+4. PERINGATAN npm audit
+=======================
+
+Pada saat install dapat muncul:
+
+    5 high severity vulnerabilities
+
+Jangan langsung menjalankan:
+
+    npm audit fix --force
+
+untuk production gateway ini.
+
+Perintah tersebut dapat melakukan upgrade dependency yang breaking dan berpotensi
+mengganggu kompatibilitas whatsapp-web.js maupun dependency lainnya.
+
+Untuk melihat detail:
+
+    npm audit
+
+Perbaikan vulnerability dilakukan setelah kompatibilitas aplikasi dipastikan.
+
+
+5. FILE KONFIGURASI .env
+========================
+
+Contoh konfigurasi:
+
+    PORT=9000
+    HOST=0.0.0.0
+    LOG_LEVEL=info
+    API_KEY=change-this-secret
+    CORS_ORIGIN=*
+    JSON_LIMIT=2mb
+    WHATSAPP_SESSION_PATH=./tokens/session01
+    MESSAGE_DELAY_MS=1500
+    MAX_RECONNECT_DELAY_MS=30000
+    READY_TIMEOUT_MS=60000
+
+Catatan:
+- .env tidak boleh dimasukkan ke repository.
+- Session WhatsApp juga tidak boleh dimasukkan ke repository.
+- Folder tokens harus tetap di-ignore oleh Git.
+
+
+6. MENJALANKAN GATEWAY
+======================
+
+Perintah:
+
+    npm start
+
+Jika berhasil, server akan listen di:
+
+    0.0.0.0:9000
+
+Endpoint status:
+
+    http://192.168.0.93:9000/status
+
+Endpoint health:
+
+    http://192.168.0.93:9000/health
+
+Endpoint QR:
+
+    http://192.168.0.93:9000/qr
+
+Halaman utama:
+
+    http://192.168.0.93:9000/
+
+
+7. LOGIN WHATSAPP
+=================
+
+Gateway menggunakan:
+
+    whatsapp-web.js
+
+dengan:
+
+    LocalAuth
+
+Session disimpan pada:
+
+    ./tokens/session01
+
+Saat pertama kali menjalankan gateway:
+1. QR WhatsApp akan dibuat.
+2. Scan QR menggunakan WhatsApp pada HP.
+3. Tunggu sampai status menjadi READY.
+
+Status umum:
+- STARTING
+- CONNECTING
+- QR_REQUIRED
+- AUTHENTICATED
+- READY
+- AUTH_FAILURE
+- RECONNECTING
+- LOGGED_OUT
+- ERROR
+
+Pengiriman pesan hanya boleh dilakukan ketika:
+
+    READY
+
+
+8. FORMAT REQUEST ENDPOINT /send
+================================
+
+Endpoint:
+
+    POST http://192.168.0.93:9000/send
+
+Content-Type:
+
+    application/json
+
+Format request:
+
+    {
+        "numbers": "6281234567890",
+        "message": "1234567 Pesan hasil laboratorium..."
+    }
+
+Bisa juga lebih dari satu nomor dengan pemisah koma:
+
+    {
+        "numbers": "6281234567890,6289876543210",
+        "message": "1234567 Pesan hasil laboratorium..."
+    }
+
+
+9. CARA GATEWAY MEMBACA MESSAGE
+===============================
+
+Gateway mempertahankan kompatibilitas dengan aplikasi lab lama.
+
+7 karakter pertama dari message dianggap sebagai NO_REG.
+
+Contoh:
+
+    message =
+    1234567 Hasil pemeriksaan laboratorium sudah tersedia.
+
+Maka:
+
+    NO_REG = 1234567
+
+dan caption menjadi:
+
+    Hasil pemeriksaan laboratorium sudah tersedia.
+
+
+10. PEMBENTUKAN URL PDF
+=======================
+
+Jika NO_REG:
+
+    1234567
+
+maka URL PDF menjadi:
+
+    http://192.168.0.16/serverx/assets/rme/pdf/172.16.18.18/Hasil-Pemeriksaan-Laboratorium-1234567.pdf
+
+
+11. PENGIRIMAN PDF
+==================
+
+Gateway tidak hanya mengirim teks.
+
+Gateway:
+1. Download PDF menggunakan fetch.
+2. Mengubah file menjadi Buffer.
+3. Mengubah Buffer menjadi Base64.
+4. Membuat MessageMedia:
+
+    new MessageMedia(
+        'application/pdf',
+        base64,
+        'Hasil-Pemeriksaan-Laboratorium.pdf'
+    )
+
+5. Mengirim menggunakan:
+
+    client.sendMessage(
+        numberId._serialized,
+        media,
+        {
+            caption: caption,
+            sendSeen: false
+        }
+    )
+
+Hasil akhirnya pada WhatsApp adalah:
+- PDF sebagai attachment/document.
+- Caption berada pada pesan PDF.
+
+
+12. VALIDASI NOMOR
+==================
+
+Nomor Indonesia dapat dikirim dengan awalan 0.
+
+Contoh:
+
+    081234567890
+
+akan dinormalisasi menjadi:
+
+    6281234567890
+
+Nomor yang sudah menggunakan 62 juga diterima:
+
+    6281234567890
+
+Sebelum mengirim, gateway menggunakan:
+
+    client.getNumberId(normalized)
+
+Tujuannya untuk memastikan nomor benar-benar terdaftar di WhatsApp.
+
+
+13. BATAS UKURAN PDF
+====================
+
+Gateway membatasi ukuran PDF maksimal:
+
+    16 MB
+
+Jika lebih besar, proses pengiriman akan gagal.
+
+
+14. ENDPOINT LAIN
+=================
+
+GET /health
+
+Untuk pengecekan kesehatan service.
+
+GET /status
+
+Untuk melihat status WhatsApp Gateway secara lengkap.
+
+GET /qr
+
+Untuk melihat data QR/status QR.
+
+POST /send
+
+Endpoint utama yang dipakai aplikasi laboratorium untuk pengiriman hasil lab.
+
+POST /send-message
+
+Endpoint pengiriman pesan teks.
+
+POST /send-bulk
+
+Endpoint pengiriman pesan teks ke banyak nomor.
+
+POST /logout
+
+Untuk logout session WhatsApp.
+
+
+15. ALUR APLIKASI LAB
+=====================
+
+Alur normal:
+
+    Aplikasi Laboratorium
+            |
+            v
+    POST 192.168.0.93:9000/send
+            |
+            v
+    WhatsApp Gateway
+            |
+            +---- validasi nomor
+            |
+            +---- ambil NO_REG
+            |
+            +---- bentuk URL PDF
+            |
+            +---- download PDF dari 192.168.0.16
+            |
+            +---- MessageMedia PDF
+            |
+            v
+    whatsapp-web.js
+            |
+            v
+    WhatsApp
+            |
+            v
+    Nomor Pasien / Tujuan
+
+
+16. CONTOH REQUEST MANUAL
+=========================
+
+Contoh menggunakan curl:
+
+    curl -X POST http://192.168.0.93:9000/send ^
+      -H "Content-Type: application/json" ^
+      -d "{\"numbers\":\"6281234567890\",\"message\":\"1234567 Hasil pemeriksaan laboratorium sudah tersedia.\"}"
+
+Contoh menggunakan JavaScript/jQuery:
+
+    $.ajax({
+        url: 'http://192.168.0.93:9000/send',
+        type: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({
+            numbers: numbers,
+            message: caption
+        }),
+        success: function(response) {
+            console.log(response);
+        },
+        error: function(xhr) {
+            console.log(xhr.responseText);
+        }
+    });
+
+
+17. RESPONSE BERHASIL
+=====================
+
+Contoh konsep response:
+
+    {
+        "success": true,
+        "data": [
+            {
+                "success": true,
+                "phone": "6281234567890",
+                "messageId": "..."
+            }
+        ]
+    }
+
+
+18. RESPONSE JIKA WHATSAPP BELUM READY
+=======================================
+
+Jika WhatsApp belum terhubung:
+
+    {
+        "success": false,
+        "message": "WhatsApp belum terhubung. Scan QR terlebih dahulu.",
+        "state": "QR_REQUIRED"
+    }
+
+Pastikan WhatsApp sudah:
+
+    READY
+
+
+19. TROUBLESHOOTING
+===================
+
+A. Error:
+    Cannot find module 'dotenv'
+
+Solusi:
+
+    npm install dotenv
+
+
+B. Error:
+    Cannot find module 'qrcode-terminal'
+
+Solusi:
+
+    npm install qrcode-terminal
+
+
+C. WhatsApp QR tidak muncul
+
+Cek:
+
+    http://192.168.0.93:9000/status
+
+Jika state:
+
+    QR_REQUIRED
+
+scan QR WhatsApp.
+
+Jika session lama bermasalah, logout melalui endpoint /logout atau hapus session
+secara manual setelah service dihentikan.
+
+Session berada di:
+
+    tokens/session01
+
+
+D. Status AUTH_FAILURE
+
+Kemungkinan:
+- Session WhatsApp bermasalah.
+- Authentication ditolak.
+- Session perlu login ulang.
+
+Solusi:
+1. Hentikan Node.js.
+2. Bersihkan session.
+3. Jalankan ulang.
+4. Scan QR baru.
+
+
+E. PDF tidak terkirim
+
+Periksa apakah URL PDF dapat dibuka dari komputer yang menjalankan gateway.
+
+Contoh:
+
+    http://192.168.0.16/serverx/assets/rme/pdf/172.16.18.18/Hasil-Pemeriksaan-Laboratorium-1234567.pdf
+
+Jika PDF tidak dapat diakses:
+- Periksa jaringan.
+- Periksa IP server PDF.
+- Periksa path.
+- Periksa nama file.
+- Pastikan file PDF benar-benar ada.
+
+
+F. Pesan teks terkirim tetapi PDF tidak ada
+
+Periksa:
+1. Endpoint yang digunakan harus /send.
+2. Message harus membawa NO_REG pada 7 karakter pertama.
+3. PDF harus tersedia pada server 192.168.0.16.
+4. Gateway harus menggunakan sendPdf, bukan sendText untuk endpoint /send.
+
+
+G. Browser membuka wa.me
+
+Aplikasi lab sebelumnya memiliki fallback:
+
+    window.open(
+        'https://wa.me/' + numbers2 +
+        '?text=' + encodeURIComponent(caption2),
+        '_blank'
+    );
+
+Fallback tersebut berjalan ketika request ke gateway gagal.
+
+Artinya jika browser otomatis membuka WhatsApp/wa.me:
+- cek apakah gateway hidup;
+- cek port 9000;
+- cek status WhatsApp;
+- cek error endpoint /send;
+- cek akses PDF.
+
+
+20. GIT / UPDATE PROJECT
+========================
+
+Repository:
+
+    https://github.com/muhharis99/lab_wa_new.git
+
+Branch:
+
+    main
+
+Untuk mengambil update terbaru:
+
+    git pull origin main
+
+Setelah update:
+
+    npm install
+
+Kemudian:
+
+    npm start
+
+
+21. JANGAN MENGUBAH
+===================
+
+Konfigurasi yang harus dipertahankan:
+
+    192.168.0.93:9000
+
+Endpoint aplikasi lab:
+
+    /send
+
+Server PDF:
+
+    192.168.0.16
+
+Path PDF:
+
+    /serverx/assets/rme/pdf/172.16.18.18/
+
+Library WhatsApp:
+
+    whatsapp-web.js
+
+
+22. KEAMANAN
+============
+
+Jangan commit file:
+- .env
+- token/session WhatsApp
+- credential
+- log sensitif
+- file hasil lab pasien
+
+File/folder session:
+
+    tokens/
+
+harus tetap masuk .gitignore.
+
+Data hasil laboratorium termasuk data sensitif. Hindari menyimpan atau mencetak data
+pasien secara berlebihan pada log Node.js.
+
+
+23. DEPENDENCY UTAMA
+====================
+
+Dependency aplikasi:
+
+    express
+    cors
+    dotenv
+    pino
+    qrcode
+    whatsapp-web.js
+
+Dependency yang diperlukan source saat ini:
+
+    qrcode-terminal
+
+Setelah instalasi dependency tambahan:
+
+    npm install qrcode-terminal
+
+Pastikan package tersebut tersimpan pada environment project agar deployment baru
+tidak kembali mendapatkan error:
+
+    Cannot find module 'qrcode-terminal'
+
+
+24. PEMERIKSAAN SEBELUM PRODUCTION
+==================================
+
+Pastikan semua berikut sudah benar:
+
+[ ] Node.js >= 18
+[ ] npm install berhasil
+[ ] dotenv tersedia
+[ ] pino tersedia
+[ ] qrcode-terminal tersedia
+[ ] whatsapp-web.js tersedia
+[ ] .env sudah dibuat
+[ ] PORT=9000
+[ ] HOST=0.0.0.0
+[ ] WhatsApp sudah READY
+[ ] QR sudah berhasil discan
+[ ] server PDF 192.168.0.16 dapat diakses
+[ ] file PDF sesuai NO_REG tersedia
+[ ] POST /send dapat menerima request
+[ ] PDF muncul sebagai attachment WhatsApp
+[ ] caption ikut terkirim
+[ ] browser tidak fallback ke wa.me
+
+
+25. HASIL IMPLEMENTASI
+======================
+
+Status implementasi:
+- WhatsApp menggunakan whatsapp-web.js.
+- Session menggunakan LocalAuth.
+- Port gateway tetap 9000.
+- Host tetap 0.0.0.0.
+- Endpoint legacy /send tetap dipertahankan.
+- Nomor awalan 0 didukung dan dinormalisasi ke format 62.
+- Pengiriman PDF dilakukan sebagai attachment WhatsApp.
+- Caption dikirim bersama attachment PDF.
+- Pengambilan PDF menggunakan server laboratorium 192.168.0.16.
+- Gateway memiliki endpoint status, health, QR, send, send-message, send-bulk, dan logout.
+
+
+26. PERINTAH CEPAT
+==================
+
+Start:
+
+    npm start
+
+Check syntax:
+
+    npm run check
+
+Install dependency:
+
+    npm install
+
+Install qrcode-terminal bila belum ada:
+
+    npm install qrcode-terminal
+
+Update source:
+
+    git pull origin main
+
+Check status gateway:
+
+    http://192.168.0.93:9000/status
+
+Check health:
+
+    http://192.168.0.93:9000/health
+
+
+SELESAI
+=======
+Dokumentasi ini dibuat untuk deployment dan maintenance WhatsApp Gateway Laboratorium
+pada repository:
+
+https://github.com/muhharis99/lab_wa_new.git
+
+Konfigurasi utama yang dipertahankan:
+192.168.0.93:9000
+
+27. CARA MENGHAPUS / RESET SESSION WHATSAPP
+============================================
+
+Session WhatsApp disimpan pada:
+
+    ./tokens/session01
+
+Gunakan cara ini apabila ingin:
+- Logout WhatsApp.
+- Scan QR ulang.
+- Mengganti akun WhatsApp yang terhubung.
+- Mereset session yang bermasalah.
+
+A. HAPUS SESSION DENGAN GIT BASH
+---------------------------------
+
+1. Masuk ke folder project:
+
+    cd /c/laragon/www/lab_wa_gateway
+
+2. Hentikan gateway terlebih dahulu:
+
+    Ctrl + C
+
+3. Hapus session:
+
+    rm -rf tokens/session01
+
+4. Jalankan kembali gateway:
+
+    npm start
+
+Setelah itu gateway akan meminta QR baru.
+
+
+B. HAPUS SELURUH SESSION
+------------------------
+
+Untuk menghapus seluruh folder session:
+
+    rm -rf tokens
+
+Kemudian jalankan:
+
+    npm start
+
+Gunakan cara ini jika ingin memastikan seluruh session WhatsApp pada project
+benar-benar dihapus.
+
+
+C. LOGOUT MELALUI ENDPOINT
+--------------------------
+
+Gateway juga menyediakan endpoint:
+
+    POST http://192.168.0.93:9000/logout
+
+Endpoint ini digunakan untuk logout dan membersihkan session melalui aplikasi.
+
+Endpoint /logout dilindungi API key apabila API_KEY pada .env diisi.
+
+Contoh menggunakan curl:
+
+    curl -X POST http://192.168.0.93:9000/logout \
+      -H "X-API-KEY: change-this-secret"
+
+Jika API_KEY kosong, header X-API-KEY tidak diperlukan.
+
+
+D. SETELAH SESSION DIHAPUS
+--------------------------
+
+Jalankan:
+
+    npm start
+
+Kemudian:
+1. Tunggu QR WhatsApp muncul.
+2. Buka WhatsApp pada HP.
+3. Pilih Perangkat Tertaut.
+4. Scan QR yang ditampilkan gateway.
+5. Tunggu sampai status berubah menjadi:
+
+    READY
+
+
+E. PENTING
+----------
+
+Jangan menghapus:
+
+    node_modules/
+
+untuk tujuan reset WhatsApp.
+
+Yang perlu dihapus hanya session:
+
+    tokens/session01
+
+atau:
+
+    tokens/
+
+Penghapusan session akan membuat gateway kehilangan login WhatsApp sebelumnya
+dan akun harus melakukan scan QR kembali.
+
+
+F. URUTAN RESET YANG DIREKOMENDASIKAN
+-------------------------------------
+
+Jika WhatsApp mengalami masalah session:
+
+    Ctrl + C
+
+    cd /c/laragon/www/lab_wa_gateway
+
+    rm -rf tokens/session01
+
+    npm start
+
+Setelah QR muncul, lakukan scan ulang.
+
+28. CARA MEMBERSIHKAN CACHE WHATSAPP WEB
+==========================================
+
+Selain session LocalAuth, whatsapp-web.js dapat memiliki cache pada:
+
+    .wwebjs_cache/
+
+Cache ini berbeda dengan session WhatsApp.
+
+Fungsi:
+    .wwebjs_cache/
+    = cache WhatsApp Web/Puppeteer.
+
+Menghapus cache tidak sama dengan menghapus session.
+
+
+A. HAPUS CACHE SAJA
+-------------------
+
+Hentikan gateway terlebih dahulu:
+
+    Ctrl + C
+
+Masuk ke folder project:
+
+    cd /c/laragon/www/lab_wa_gateway
+
+Hapus cache:
+
+    rm -rf .wwebjs_cache
+
+Jalankan kembali:
+
+    npm start
+
+Cache akan dibuat kembali saat WhatsApp Web dijalankan.
+
+
+B. RESET SESSION + CACHE
+------------------------
+
+Untuk reset WhatsApp secara lebih bersih:
+
+    Ctrl + C
+
+    cd /c/laragon/www/lab_wa_gateway
+
+    rm -rf tokens/session01
+    rm -rf .wwebjs_cache
+
+    npm start
+
+Karena session dihapus, akun WhatsApp perlu scan QR kembali.
+
+
+C. RESET TOTAL SESSION DAN CACHE
+--------------------------------
+
+Jika ingin membersihkan seluruh session dan cache:
+
+    Ctrl + C
+
+    cd /c/laragon/www/lab_wa_gateway
+
+    rm -rf tokens
+    rm -rf .wwebjs_cache
+
+    npm start
+
+Setelah gateway berjalan:
+1. Tunggu QR muncul.
+2. Scan QR menggunakan WhatsApp.
+3. Tunggu status READY.
+
+
+D. PERBEDAAN SESSION DAN CACHE
+------------------------------
+
+    tokens/session01
+    = data login/session WhatsApp.
+
+    .wwebjs_cache/
+    = cache WhatsApp Web/Puppeteer.
+
+Menghapus:
+
+    tokens/session01
+
+akan menyebabkan login WhatsApp hilang dan QR perlu discan kembali.
+
+Menghapus:
+
+    .wwebjs_cache/
+
+umumnya hanya menghapus cache dan tidak secara langsung menghapus session login.
+
+
+E. JANGAN HAPUS NODE_MODULES UNTUK RESET WHATSAPP
+--------------------------------------------------
+
+Folder berikut:
+
+    node_modules/
+
+berisi dependency aplikasi.
+
+Folder tersebut tidak perlu dihapus hanya untuk:
+- logout WhatsApp;
+- reset session;
+- membersihkan cache WhatsApp Web.
+
+Jika node_modules dihapus, dependency harus di-install ulang menggunakan:
+
+    npm install
+
+
+F. RESET YANG DIREKOMENDASIKAN SAAT WHATSAPP BERMASALAH
+--------------------------------------------------------
+
+Gunakan:
+
+    Ctrl + C
+
+    cd /c/laragon/www/lab_wa_gateway
+
+    rm -rf tokens/session01
+    rm -rf .wwebjs_cache
+
+    npm start
+
+Ini merupakan pilihan reset yang praktis karena session lama dan cache WhatsApp Web
+dibersihkan sekaligus.
