@@ -67,6 +67,12 @@ let client = null;
 let clientReady = false;
 let isResetting = false;
 let initializing = false;
+let currentState = 'STARTING';
+let qrDataUrl = null;
+let lastError = null;
+let lastQrAt = null;
+let connectedAt = null;
+let lastDisconnectReason = null;
 
 const CONFIG = {
   PORT: 9000,
@@ -347,6 +353,92 @@ async function sendToOneNumber(number, message) {
     sendSeen: false,
     sendMediaAsDocument: true,
   });
+}
+
+function getGatewayStatus() {
+  let account = { number: null, name: null, platform: null };
+  try {
+    const info = client?.info;
+    account = {
+      number: info?.wid?.user ? String(info.wid.user) : null,
+      name: info?.pushname ? String(info.pushname) : null,
+      platform: info?.platform ? String(info.platform) : null,
+    };
+  } catch (_) {}
+  return {
+    state: currentState,
+    ready: Boolean(clientReady && client),
+    qrAvailable: Boolean(qrDataUrl),
+    account,
+    lastQrAt,
+    connectedAt,
+    lastDisconnectReason,
+    error: lastError,
+  };
+}
+
+function getQrDataUrl() {
+  return qrDataUrl;
+}
+
+async function requestNewQr() {
+  if (clientReady) throw new Error('WhatsApp sudah READY. Logout akun saat ini untuk scan nomor baru.');
+  if (isResetting) throw new Error('Proses reset sedang berjalan.');
+  isResetting = true;
+  clientReady = false;
+  currentState = 'STARTING';
+  qrDataUrl = null;
+  try {
+    const oldClient = client;
+    client = null;
+    if (oldClient) await oldClient.destroy().catch(() => {});
+    await delay(1000);
+    client = createClient();
+    await client.initialize();
+    return true;
+  } catch (error) {
+    currentState = 'ERROR';
+    lastError = error.message || String(error);
+    throw error;
+  } finally {
+    isResetting = false;
+  }
+}
+
+async function logoutAndSwitchAccount() {
+  if (isResetting) throw new Error('Proses reset sedang berjalan.');
+  isResetting = true;
+  clientReady = false;
+  currentState = 'LOGGING_OUT';
+  qrDataUrl = null;
+  const oldClient = client;
+  client = null;
+  try {
+    if (oldClient) {
+      await oldClient.logout().catch((error) => {
+        lastError = error.message || String(error);
+      });
+      await oldClient.destroy().catch(() => {});
+    }
+    const authPath = path.join(__dirname, '.wwebjs_auth');
+    if (fs.existsSync(authPath)) fs.rmSync(authPath, { recursive: true, force: true });
+    await delay(1000);
+    currentState = 'STARTING';
+    client = createClient();
+    await client.initialize();
+    return true;
+  } catch (error) {
+    currentState = 'ERROR';
+    lastError = error.message || String(error);
+    throw error;
+  } finally {
+    isResetting = false;
+  }
+}
+
+async function restartConnection() {
+  await resetClient();
+  return true;
 }
 
 const sendMessage = async (numbers, message) => {
