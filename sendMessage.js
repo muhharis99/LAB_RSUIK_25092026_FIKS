@@ -73,6 +73,12 @@ let lastError = null;
 let lastQrAt = null;
 let connectedAt = null;
 let lastDisconnectReason = null;
+let currentState = 'STARTING';
+let qrDataUrl = null;
+let lastError = null;
+let lastQrAt = null;
+let connectedAt = null;
+let lastDisconnectReason = null;
 
 const CONFIG = {
   PORT: 9000,
