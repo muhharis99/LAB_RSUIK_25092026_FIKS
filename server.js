@@ -192,25 +192,6 @@ app.use((req, res) => {
   res.status(404).json({ success: false, message: 'Endpoint tidak ditemukan' });
 });
 
-const server = app.listen(port, process.env.HOST || '0.0.0.0', () => {
-  console.log('\\n' + '='.repeat(60));
-  console.log('🚀 WhatsApp Gateway Server');
-  console.log('📡 http://192.168.0.93:' + port);
-  console.log('🖥️ Admin dashboard: http://192.168.0.93:' + port + '/admin');
-  console.log('📨 POST /send');
-  console.log('❤️  GET  /health');
-  if (!adminPassword && !adminToken) console.warn('⚠️ Dashboard admin terkunci: set GATEWAY_ADMIN_PASSWORD/GATEWAY_ADMIN_TOKEN pada .env');
-  console.log('='.repeat(60) + '\\n');
-});
-
-server.on('error', (error) => {
-  if (error.code === 'EADDRINUSE') {
-    console.error('❌ Port ' + port + ' sedang digunakan proses lain. Jangan jalankan server.js kedua kali.');
-  } else {
-    console.error('❌ Server error:', error);
-  }
-});
-
 function renderAdminDashboard() {
   return String.raw`<!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
