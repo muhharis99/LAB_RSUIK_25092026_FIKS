@@ -169,9 +169,14 @@ function createClient() {
   });
 
   newClient.on('qr', async (qr) => {
+    currentState = 'QR';
+    qrDataUrl = await QRCode.toDataURL(qr, { width: 280, margin: 1 }).catch((error) => {
+      lastError = error.message || String(error);
+      return null;
+    });
+    lastQrAt = new Date().toISOString();
     console.log('\n📸 Scan QR berikut untuk login WhatsApp:\n');
     qrcodeTerminal.generate(qr, { small: true });
-
     try {
       await QRCode.toFile(path.join(__dirname, 'qr_code.png'), qr);
       console.log('🖼️ QR disimpan: ./qr_code.png');
@@ -181,24 +186,36 @@ function createClient() {
   });
 
   newClient.on('authenticated', () => {
+    currentState = 'AUTHENTICATED';
+    qrDataUrl = null;
+    lastError = null;
     console.log('🔐 WhatsApp authenticated');
   });
 
   newClient.on('ready', () => {
     clientReady = true;
+    currentState = 'READY';
+    qrDataUrl = null;
+    lastError = null;
+    connectedAt = new Date().toISOString();
     console.log('ℹ️ Event ready terpanggil');
     console.log('🟢 WhatsApp CONNECTED & SIAP KIRIM');
   });
 
   newClient.on('auth_failure', (msg) => {
     clientReady = false;
+    currentState = 'AUTH_FAILURE';
+    lastError = String(msg || 'Authentication failure');
     console.error('❌ Auth failure:', msg);
   });
 
   newClient.on('disconnected', (reason) => {
     clientReady = false;
+    currentState = 'DISCONNECTED';
+    qrDataUrl = null;
+    lastDisconnectReason = String(reason || 'Disconnected');
+    lastError = lastDisconnectReason;
     console.log('⚠️ WhatsApp disconnected:', reason);
-
     if (reason !== 'LOGOUT') {
       console.log('ℹ️ Client disconnected; reconnect akan dicoba saat diperlukan.');
     }
@@ -207,8 +224,11 @@ function createClient() {
   newClient.on('change_state', (state) => {
     if (state === 'CONNECTED') {
       clientReady = true;
+      currentState = 'READY';
+      connectedAt = connectedAt || new Date().toISOString();
     } else if (state === 'UNPAIRED' || state === 'UNPAIRED_IDLE') {
       clientReady = false;
+      currentState = 'DISCONNECTED';
     }
   });
 
