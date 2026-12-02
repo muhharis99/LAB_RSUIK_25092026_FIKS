@@ -548,4 +548,9 @@ client.initialize().catch((err) => {
 
 module.exports = {
   sendMessage,
+  getGatewayStatus,
+  getQrDataUrl,
+  requestNewQr,
+  logoutAndSwitchAccount,
+  restartConnection,
 };
