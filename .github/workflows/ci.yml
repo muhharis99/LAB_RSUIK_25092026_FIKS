@@ -14,28 +14,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Syntax checks
-        run: |
-          node --check server.js
-          node --check sendMessage.js
-      - name: Dashboard and API contract
-        run: |
-          node - <<'NODE'
-          const fs = require('fs');
-          const server = fs.readFileSync('server.js', 'utf8');
-          const send = fs.readFileSync('sendMessage.js', 'utf8');
-          const checks = [
-            ['/send endpoint retained', /app\.post\('\/send'/.test(server)],
-            ['/health endpoint retained', /app\.get\('\/health'/.test(server)],
-            ['/admin dashboard route', /app\.get\('\/admin'/.test(server)],
-            ['protected QR route', /app\.get\('\/admin\/api\/qr', requireAdmin/.test(server)],
-            ['logout account route', /app\.post\('\/admin\/api\/logout-account', requireAdmin/.test(server)],
-            ['QR lifecycle available', /function getQrDataUrl\(/.test(send)],
-            ['logout lifecycle available', /async function logoutAndSwitchAccount\(/.test(send)],
-            ['PDF send function retained', /const sendMessage = async \(numbers, message\)/.test(send)],
-          ];
-          for (const [name, pass] of checks) {
-            if (!pass) throw new Error('Contract failed: ' + name);
-            console.log('PASS ' + name);
-          }
-          NODE
+      - name: Run checks
+        run: npm run check
