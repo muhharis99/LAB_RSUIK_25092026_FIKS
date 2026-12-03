@@ -26,29 +26,29 @@ assert.ok(dashboard.includes('id="loginForm"'), 'Dashboard login form must exist
 assert.ok(dashboard.includes('<h1 class="page-title" id="pageTitle">RME</h1>'), 'Login header must use the RME title.');
 assert.ok(dashboard.includes('class="login-title">Login RME</h2>'), 'Login card must use the RME title.');
 assert.ok(dashboard.includes('id="resetPasswordHelp"'), 'Password reset help link must exist.');
-assert.ok(dashboard.includes("removeClass('dashboard-mode').addClass('login-mode')"), 'Login view must switch header to login mode.');
-assert.ok(dashboard.includes("removeClass('login-mode').addClass('dashboard-mode')"), 'Dashboard view must switch header to dashboard mode.');
-assert.ok(dashboard.includes('border: 3px solid var(--green)'), 'Login card must use the green RME outline.');
+assert.ok(adminScript.includes("removeClass('dashboard-mode').addClass('login-mode')"), 'Login view must switch header to login mode.');
+assert.ok(adminScript.includes("removeClass('login-mode').addClass('dashboard-mode')"), 'Dashboard view must switch header to dashboard mode.');
+assert.ok(adminCss.includes('border: 3px solid var(--green)'), 'Login card must use the green RME outline.');
 assert.ok(dashboard.includes('id="qrImage"'), 'Dashboard QR view must exist.');
 assert.ok(dashboard.includes('id="restart"'), 'Dashboard restart control must exist.');
 assert.ok(dashboard.includes('id="switch"'), 'Dashboard account switch control must exist.');
 assert.ok(dashboard.includes('id="tabDiagnostic"'), 'Dashboard diagnostics tab must exist.');
 
 
-assert.ok(dashboard.includes('font-family: var(--theme-font)'), 'Uploaded Helvetica Neue font theme must be applied.');
-assert.ok(dashboard.includes('font-size: 12px;') && dashboard.includes('line-height: 1.428571;'), 'Uploaded base typography must be applied.');
-assert.ok(dashboard.includes('height: var(--theme-control-height)'), 'Uploaded 24px form control sizing must be applied.');
-assert.ok(dashboard.includes('--coral: rgb(253, 124, 85)'), 'Uploaded coral primary color must be applied.');
-assert.ok(dashboard.includes('--theme-success: #5cb85c'), 'Uploaded success button color must be applied.');
-assert.ok(dashboard.includes('--theme-info: #2196F3'), 'Uploaded info/button blue must be applied.');
-assert.ok(dashboard.includes('--theme-danger: #e84646'), 'Uploaded danger button color must be applied.');
+assert.ok(adminCss.includes('font-family: var(--theme-font)'), 'Uploaded Helvetica Neue font theme must be applied.');
+assert.ok(adminCss.includes('font-size: 12px;') && adminCss.includes('line-height: 1.428571;'), 'Uploaded base typography must be applied.');
+assert.ok(adminCss.includes('height: var(--theme-control-height)'), 'Uploaded 24px form control sizing must be applied.');
+assert.ok(adminCss.includes('--coral: rgb(253, 124, 85)'), 'Uploaded coral primary color must be applied.');
+assert.ok(adminCss.includes('--theme-success: #5cb85c'), 'Uploaded success button color must be applied.');
+assert.ok(adminCss.includes('--theme-info: #2196F3'), 'Uploaded info/button blue must be applied.');
+assert.ok(adminCss.includes('--theme-danger: #e84646'), 'Uploaded danger button color must be applied.');
 
 
 assert.ok(!dashboard.includes('DOKUMEN / MENU GATEWAY'), 'Sidebar document/menu block must be removed.');
 assert.ok(dashboard.includes('id="tabData"') && dashboard.includes('id="tabPairing"') && dashboard.includes('id="tabDiagnostic"') && dashboard.includes('id="tabIntegration"'), 'All gateway navigation tabs must be available in the top navigation.');
 assert.ok(dashboard.includes('id="panelData"') && dashboard.includes('id="panelPairing"') && dashboard.includes('id="panelDiagnostic"') && dashboard.includes('id="panelIntegration"'), 'Each top navigation tab must have a corresponding content panel.');
 assert.ok(dashboard.includes('id="adminLogoutSide" class="btn btn-red header-logout"'), 'Logout action must be moved to the top header.');
-assert.ok(dashboard.includes("$('.tab-button').on('click'"), 'Top navigation must use a unified tab handler.');
+assert.ok(adminScript.includes("$('.tab-button').on('click'"), 'Top navigation must use a unified tab handler.');
 
 
 assert.ok(server.includes("app.use('/assets', express.static("), 'Dashboard assets must be served from a dedicated assets path.');
