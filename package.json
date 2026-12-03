@@ -16,6 +16,6 @@
   },
   "scripts": {
     "check": "node --check server.js && node --check sendMessage.js && node --check public/assets/admin.js && node tests/admin-dashboard-contract.js && npm run check:service",
-    "check:service": "bash -n scripts/install-systemd.sh && node -e \"const fs=require('fs');const s=fs.readFileSync('systemd/rsuik-lab-gateway.service','utf8');if(!s.includes('Restart=on-failure')||!s.includes('ExecStart=/usr/bin/node'))process.exit(1);console.log('systemd unit contract passed');\""
+    "check:service": "bash -n scripts/install-systemd.sh && node -e \"var fs=require('fs');var s=fs.readFileSync('systemd/rsuik-lab-gateway.service','utf8');var i=fs.readFileSync('scripts/install-systemd.sh','utf8');['@APP_USER@','@APP_GROUP@','@APP_DIR@','@APP_HOME@','@NODE_DIR@','@NODE_BIN@'].forEach(function(v){if(!s.includes(v))process.exit(1);});if(!i.includes('runuser -u')||!i.includes('NODE_BIN=')||!s.includes('Restart=on-failure')||!s.includes('ExecStart=@NODE_BIN@'))process.exit(1);console.log('systemd NVM installer contract passed');\""
   }
 }
