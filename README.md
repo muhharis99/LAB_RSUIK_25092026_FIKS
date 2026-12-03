@@ -261,6 +261,8 @@ Warna hijau pada section bar rumah sakit dan komposisi dua kolom tetap mengikuti
 5. Jika QR tersedia, buka WhatsApp pada ponsel: **Settings/Pengaturan → Linked devices/Perangkat tertaut → Link a device/Tautkan perangkat**, lalu scan QR.
 6. Tunggu status menjadi `READY`. Status ini menunjukkan client WhatsApp siap digunakan oleh kode gateway.
 
+Navigasi dashboard berada pada tab di bagian atas konten: **Data Gateway**, **Pengaturan Pairing WhatsApp**, **Diagnostik Gateway**, dan **Integrasi Laboratorium**. Sidebar hanya menampilkan informasi unit, status koneksi, serta akun WhatsApp; tombol **Keluar** tersedia di header administrator.
+
 Fungsi dashboard:
 
 - **Refresh:** memperbarui status.
