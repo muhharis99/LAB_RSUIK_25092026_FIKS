@@ -43,7 +43,7 @@ function simpanRiwayat(records) {
 }
 
 function samarkanNomor(number) {
-  var digits = String(number || '').replace(/\\D/g, '');
+  var digits = String(number || '').replace(/\D/g, '');
 
   if (!digits) {
     return '-';
@@ -58,7 +58,7 @@ function samarkanNomor(number) {
 
 function bersihkanPesan(message) {
   return String(message || '')
-    .replace(/[\\r\\n\\t]+/g, ' ')
+    .replace(/[\r\n\t]+/g, ' ')
     .substring(0, 500);
 }
 
