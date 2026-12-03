@@ -21,6 +21,12 @@ assert.match(gateway, /const sendMessage = async \(numbers, message\)/, 'Origina
 
 assert.ok(server.includes("res.sendFile(path.join(__dirname, 'public', 'admin.html'))"), 'Admin route must serve the external dashboard view.');
 assert.ok(dashboard.includes('id="loginForm"'), 'Dashboard login form must exist.');
+assert.ok(dashboard.includes('<h1 class="page-title" id="pageTitle">RME</h1>'), 'Login header must use the RME title.');
+assert.ok(dashboard.includes('class="login-title">Login RME</h2>'), 'Login card must use the RME title.');
+assert.ok(dashboard.includes('id="resetPasswordHelp"'), 'Password reset help link must exist.');
+assert.ok(dashboard.includes("removeClass('dashboard-mode').addClass('login-mode')"), 'Login view must switch header to login mode.');
+assert.ok(dashboard.includes("removeClass('login-mode').addClass('dashboard-mode')"), 'Dashboard view must switch header to dashboard mode.');
+assert.ok(dashboard.includes('border: 3px solid var(--green)'), 'Login card must use the green RME outline.');
 assert.ok(dashboard.includes('id="qrImage"'), 'Dashboard QR view must exist.');
 assert.ok(dashboard.includes('id="restart"'), 'Dashboard restart control must exist.');
 assert.ok(dashboard.includes('id="switch"'), 'Dashboard account switch control must exist.');

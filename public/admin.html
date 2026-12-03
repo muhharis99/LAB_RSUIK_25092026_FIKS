@@ -395,46 +395,122 @@
       color: #fff;
       font-size: 10px;
     }
+    /* Login page follows the simple RME sign-in layout. */
+    .app-shell {
+      width: min(1280px, calc(100% - 40px));
+    }
+    .app-shell.login-mode .topbar {
+      min-height: 62px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 16px;
+      border-bottom: 1px solid #ececec;
+    }
+    .app-shell.login-mode .page-title {
+      margin: 0;
+      width: 100%;
+      text-align: center;
+      font-size: 30px;
+      line-height: 1.2;
+      font-weight: 400;
+      color: #333;
+    }
+    .app-shell.login-mode .welcome { display: none !important; }
+    .app-shell.dashboard-mode .topbar {
+      display: grid;
+      grid-template-columns: minmax(0,1fr) auto;
+      align-items: center;
+      gap: 12px;
+    }
+    .app-shell.dashboard-mode .page-title {
+      text-align: center;
+      font-size: 23px;
+      font-weight: 400;
+    }
     .login-area {
       display: grid;
       place-items: start center;
-      min-height: calc(100vh - 115px);
-      padding: 70px 12px 30px;
+      min-height: calc(100vh - 145px);
+      padding: 74px 12px 28px;
     }
     .login-card {
-      width: min(430px, 100%);
-      border: 1px solid #d5d5d5;
+      width: min(405px, 100%);
+      min-height: 280px;
+      border: 3px solid var(--green);
       background: #fff;
     }
-    .login-card-head {
-      padding: 8px 11px;
-      background: var(--green);
-      color: #fff;
-      font-weight: 600;
-      font-size: 11px;
-    }
-    .login-card-body { padding: 18px 22px; }
-    .login-kicker {
-      color: var(--green-dark);
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: .05em;
-    }
+    .login-card-body { padding: 27px 15px 14px; }
     .login-title {
-      margin: 4px 0 5px;
-      font-size: 21px;
-      font-weight: 600;
+      margin: 0;
+      padding: 0 0 8px;
+      color: #444;
+      font-size: 25px;
+      line-height: 1.25;
+      font-weight: 400;
     }
-    .login-desc {
-      margin: 0 0 15px;
-      color: #888;
+    .login-divider {
+      height: 1px;
+      margin: 0 0 16px;
+      background: #e9e9e9;
+    }
+    .login-field-label {
+      display: block;
+      margin: 0 0 2px;
+      color: #333;
+      font-size: 11px;
+      line-height: 1.35;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .login-card .form-control {
+      width: 100%;
+      min-height: 24px;
+      height: 24px;
+      padding: 2px 5px;
+      border: 1px solid #c9c9c9;
+      border-radius: 0;
+      background: #fff;
+      color: #333;
+      font-size: 12px;
+      line-height: 18px;
+      box-shadow: none !important;
+    }
+    .login-field-label.password-label { margin-top: 7px; }
+    .btn-rme-login {
+      min-height: 24px;
+      height: 24px;
+      margin-top: 16px;
+      padding: 2px 8px;
+      border: 1px solid #5cb85c;
+      border-radius: 0;
+      background: #5cb85c;
+      color: #fff;
+      font-size: 12px;
+      line-height: 18px;
+      font-weight: 400;
+    }
+    .btn-rme-login:hover, .btn-rme-login:focus {
+      border-color: #449d44;
+      background: #449d44;
+      color: #fff;
+    }
+    .reset-row {
+      margin-top: 16px;
+      text-align: right;
       font-size: 11px;
     }
+    .reset-row a {
+      color: #222;
+      text-decoration: none;
+    }
+    .reset-row a:hover { text-decoration: underline; }
     .login-error {
-      min-height: 16px;
-      margin-top: 8px;
-      color: #ce4f4f;
+      min-height: 0;
+      margin-top: 6px;
+      color: #c84a4a;
       font-size: 10px;
+      line-height: 1.4;
     }
     .hidden { display: none !important; }
     .side-logout {
@@ -456,6 +532,13 @@
       .pairing-fields .field-row { grid-template-columns: minmax(160px, 45%) minmax(0,55%); }
     }
     @media (max-width: 680px) {
+      .app-shell.login-mode .topbar { min-height: 58px; padding: 10px 8px; }
+      .app-shell.login-mode .page-title { font-size: 25px; }
+      .app-shell.dashboard-mode .topbar { display: grid; }
+      .app-shell.dashboard-mode .page-title { text-align: left; }
+      .login-area { min-height: calc(100vh - 125px); padding-top: 52px; }
+      .login-card { width: min(405px, 100%); }
+
       .app-shell { width: 100%; padding: 0 8px; }
       .topbar { min-height: 70px; padding: 13px 8px 22px; }
       .page-title { font-size: 18px; }
@@ -477,6 +560,11 @@
       .login-area { min-height: calc(100vh - 125px); padding-top: 45px; }
     }
     @media (max-width: 420px) {
+      .app-shell.login-mode { width: calc(100% - 20px); }
+      .app-shell.login-mode .page-title { font-size: 23px; }
+      .login-area { padding: 38px 4px 22px; }
+      .login-card-body { padding: 24px 13px 12px; }
+
       .sidebar { grid-template-columns: 1fr; }
       .sidebar-block:last-child { grid-column: auto; }
       .field-row, .pairing-fields .field-row { grid-template-columns: 42% minmax(0,58%); }
@@ -488,26 +576,25 @@
   </style>
 </head>
 <body>
-  <div class="app-shell">
+  <div class="app-shell login-mode">
     <header class="topbar">
-      <h1 class="page-title">Pengelolaan Gateway WhatsApp Laboratorium</h1>
-      <div class="welcome">Welcome: <strong id="welcomeUser">Administrator</strong></div>
+      <h1 class="page-title" id="pageTitle">RME</h1>
+      <div class="welcome hidden" id="headerWelcome">Welcome: <strong id="welcomeUser">Administrator</strong></div>
     </header>
 
     <main class="content-wrap">
       <section id="loginArea" class="login-area">
         <div class="login-card">
-          <div class="login-card-head"><i class="bi bi-shield-lock me-1"></i> AUTENTIKASI ADMINISTRATOR</div>
           <div class="login-card-body">
-            <div class="login-kicker">RSUIK · LABORATORIUM</div>
-            <h2 class="login-title">Masuk ke Gateway</h2>
-            <p class="login-desc">Kelola perangkat WhatsApp, QR pairing, dan koneksi gateway laboratorium.</p>
+            <h2 class="login-title">Login RME</h2>
+            <div class="login-divider"></div>
             <form id="loginForm">
-              <label class="field-label" for="username">Username</label>
-              <input class="form-control mb-2" id="username" name="username" value="admin" autocomplete="username" required>
-              <label class="field-label mt-2" for="password">Password / Token</label>
+              <label class="login-field-label" for="username">USERNAME :</label>
+              <input class="form-control" id="username" name="username" value="admin" autocomplete="username" required>
+              <label class="login-field-label password-label" for="password">PASSWORD :</label>
               <input class="form-control" id="password" name="password" type="password" autocomplete="current-password" required>
-              <button type="submit" id="loginButton" class="btn btn-green w-100 mt-3"><i class="bi bi-box-arrow-in-right me-1"></i> Masuk</button>
+              <button type="submit" id="loginButton" class="btn btn-rme-login w-100">Login</button>
+              <div class="reset-row"><a href="#" id="resetPasswordHelp">Reset Password</a></div>
               <div id="loginError" class="login-error" role="alert"></div>
             </form>
           </div>
@@ -782,12 +869,18 @@
           clearInterval(refreshTimer);
           refreshTimer = null;
         }
+        $('.app-shell').removeClass('dashboard-mode').addClass('login-mode');
+        $('#pageTitle').text('RME');
+        $('#headerWelcome').addClass('hidden');
         $('#dashboardArea').addClass('hidden');
         $('#loginArea').removeClass('hidden');
         $('#loginError').text(message || '');
       }
 
       function showDashboard() {
+        $('.app-shell').removeClass('login-mode').addClass('dashboard-mode');
+        $('#pageTitle').text('Pengelolaan Gateway WhatsApp Laboratorium');
+        $('#headerWelcome').removeClass('hidden');
         $('#loginArea').addClass('hidden');
         $('#dashboardArea').removeClass('hidden');
         refreshStatus();
@@ -893,6 +986,17 @@
           showLogin('Anda sudah keluar dari dashboard.');
         });
       }
+
+
+      $('#resetPasswordHelp').on('click', function (event) {
+        event.preventDefault();
+        var message = 'Password dashboard dikelola melalui variabel GATEWAY_ADMIN_PASSWORD pada file .env di server. Ubah nilainya, lalu restart service WhatsApp LAB Gateway.';
+        if (window.Swal) {
+          Swal.fire({ title: 'Reset Password', text: message, icon: 'info', confirmButtonText: 'Mengerti', confirmButtonColor: '#399f70' });
+        } else {
+          window.alert(message);
+        }
+      });
 
       $('#loginForm').on('submit', function (event) {
         event.preventDefault();
