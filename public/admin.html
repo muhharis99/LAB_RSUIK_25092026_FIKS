@@ -7,6 +7,7 @@
   <title>RSUIK · WhatsApp LAB Gateway</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.datatables.net/3.1.6/css/dataTables.bootstrap5.min.css">
   <link rel="stylesheet" href="/assets/admin.css">
 
 </head>
@@ -85,6 +86,7 @@
               <button class="tab-button" id="tabPairing" role="tab" aria-selected="false" aria-controls="panelPairing" data-panel="panelPairing">Pengaturan Pairing WhatsApp</button>
               <button class="tab-button" id="tabDiagnostic" role="tab" aria-selected="false" aria-controls="panelDiagnostic" data-panel="panelDiagnostic">Diagnostik Gateway</button>
               <button class="tab-button" id="tabIntegration" role="tab" aria-selected="false" aria-controls="panelIntegration" data-panel="panelIntegration">Integrasi Laboratorium</button>
+              <button class="tab-button" id="tabHistory" role="tab" aria-selected="false" aria-controls="panelHistory" data-panel="panelHistory">Riwayat Pengiriman</button>
             </div>
 
             <section id="panelData" class="tab-panel active" role="tabpanel" aria-labelledby="tabData">
@@ -231,6 +233,42 @@
               </section>
             </section>
 
+            <section id="panelHistory" class="tab-panel" role="tabpanel" aria-labelledby="tabHistory">
+              <section class="panel-section">
+                <div class="section-bar">RIWAYAT PENGIRIMAN HASIL LABORATORIUM</div>
+                <div class="panel-content">
+                  <div class="send-history-toolbar">
+                    <div>
+                      <strong>Aktivitas Pengiriman PDF</strong>
+                      <p class="help-text mb-0">Riwayat mencatat proses pengambilan PDF, pencarian penerima WhatsApp, dan hasil pengiriman.</p>
+                    </div>
+                    <button type="button" id="refreshHistory" class="btn btn-coral">
+                      <i class="bi bi-arrow-clockwise me-1"></i> Refresh Riwayat
+                    </button>
+                  </div>
+                  <div id="historySummary" class="send-history-summary mt-2 mb-2">Belum ada data riwayat.</div>
+                  <div id="historyMessage" class="help-text mb-2" role="status"></div>
+                  <div class="table-responsive">
+                    <table id="tableSendHistory" class="table table-bordered table-striped w-100">
+                      <thead>
+                        <tr>
+                          <th>Waktu</th>
+                          <th>No. Registrasi</th>
+                          <th>Nomor Tujuan</th>
+                          <th>Dokumen PDF</th>
+                          <th>Status</th>
+                          <th>Proses Terakhir</th>
+                          <th>Detail</th>
+                        </tr>
+                      </thead>
+                      <tbody></tbody>
+                    </table>
+                  </div>
+                  <p class="help-text mt-2">Nomor tujuan ditampilkan dalam bentuk tersamarkan. Sistem menyimpan maksimal 1.000 riwayat terbaru pada server gateway.</p>
+                </div>
+              </section>
+            </section>
+
             <section id="panelIntegration" class="tab-panel" role="tabpanel" aria-labelledby="tabIntegration">
               <section id="integrationSection" class="panel-section">
                 <div class="section-bar">INTEGRASI LABORATORIUM</div>
@@ -275,6 +313,8 @@
   </div>
 
   <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.datatables.net/3.1.6/js/dataTables.min.js"></script>
+  <script src="https://cdn.datatables.net/3.1.6/js/dataTables.bootstrap5.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script src="/assets/admin.js"></script>
 

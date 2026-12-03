@@ -8,3 +8,5 @@ logs/
 qr_code.png
 credential*
 *credential*
+
+data/send-history.json*

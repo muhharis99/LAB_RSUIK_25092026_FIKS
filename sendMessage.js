@@ -5,6 +5,7 @@ var path = require('path');
 var axios = require('axios');
 var qrcodeTerminal = require('qrcode-terminal');
 var QRCode = require('qrcode');
+var sendHistory = require('./sendHistory');
 
 /**
  * whatsapp-web.js 1.34.7 currently has a media-send regression where the
@@ -352,7 +353,7 @@ async function ensureReady() {
   }
 }
 
-async function sendToOneNumber(number, message) {
+async function sendToOneNumber(number, message, onProgress) {
   var noReg = String(message || '').substring(0, 7);
   var caption = String(message || '').substring(7).trim();
   var intl = normalizeNumber(number);
@@ -361,10 +362,20 @@ async function sendToOneNumber(number, message) {
     throw new Error('Nomor WhatsApp kosong atau tidak valid');
   }
 
+  var pdfFileName = `Hasil-Pemeriksaan-Laboratorium-${noReg}.pdf`;
   var pdfUrl = `${config.PDF_URL_BASE}${noReg}.pdf`;
 
   console.log(`📄 Mengambil PDF no_reg ${noReg} dari ${pdfUrl}`);
+
+  if (typeof onProgress === 'function') {
+    onProgress('PDF_DOWNLOADING', `Mengambil PDF ${pdfFileName}.`);
+  }
+
   var media = await downloadPDF(pdfUrl, noReg);
+
+  if (typeof onProgress === 'function') {
+    onProgress('PDF_READY', `PDF berhasil diunduh: ${pdfFileName}.`);
+  }
 
   // Resolve the actual WhatsApp ID first. This avoids constructing a stale or
   // invalid recipient id manually when WhatsApp Web has changed addressing.
@@ -375,13 +386,25 @@ async function sendToOneNumber(number, message) {
   }
 
   var chatId = resolved._serialized || `${intl}@c.us`;
+  var nomorMask = sendHistory.samarkanNomor(intl);
+
   console.log(`📱 Recipient resolved: ${chatId}`);
 
-  return client.sendMessage(chatId, media, {
+  if (typeof onProgress === 'function') {
+    onProgress('RECIPIENT_RESOLVED', `Recipient berhasil ditemukan: ${nomorMask}.`);
+  }
+
+  var sentMessage = await client.sendMessage(chatId, media, {
     caption,
     sendSeen: false,
     sendMediaAsDocument: true,
   });
+
+  if (typeof onProgress === 'function') {
+    onProgress('SENT', `Terkirim ke ${nomorMask}.`);
+  }
+
+  return sentMessage;
 }
 
 function getGatewayStatus() {
@@ -475,8 +498,6 @@ async function sendMessage(numbers, message) {
     throw new Error('numbers dan message wajib diisi');
   }
 
-  await ensureReady();
-
   var list = String(numbers)
     .split(',')
     .map(function (n) {
@@ -488,16 +509,75 @@ async function sendMessage(numbers, message) {
     throw new Error('Tidak ada nomor WhatsApp yang valid');
   }
 
+  var noReg = String(message || '').substring(0, 7);
+  var pdfFileName = `Hasil-Pemeriksaan-Laboratorium-${noReg}.pdf`;
+  var historyIds = [];
   var results = [];
 
-  for (var number of list) {
+  for (var index = 0; index < list.length; index++) {
+    var historyId = null;
+
+    try {
+      historyId = sendHistory.buatRiwayat({
+        number: list[index],
+        noReg: noReg,
+        fileName: pdfFileName,
+      });
+    } catch (historyError) {
+      console.error('Gagal menyimpan awal riwayat pengiriman:', historyError.message);
+    }
+
+    historyIds.push(historyId);
+  }
+
+  try {
+    await ensureReady();
+  } catch (readyError) {
+    for (var readyIndex = 0; readyIndex < list.length; readyIndex++) {
+      var failedNumber = normalizeNumber(list[readyIndex]);
+
+      if (historyIds[readyIndex]) {
+        try {
+          sendHistory.selesaikanRiwayat(
+            historyIds[readyIndex],
+            'FAILED',
+            `Gateway belum siap: ${readyError.message}`
+          );
+        } catch (historyError) {
+          console.error('Gagal memperbarui riwayat pengiriman:', historyError.message);
+        }
+      }
+
+      results.push({
+        number: failedNumber,
+        status: 2,
+        message: readyError.message,
+      });
+    }
+
+    return results;
+  }
+
+  for (var numberIndex = 0; numberIndex < list.length; numberIndex++) {
+    var number = list[numberIndex];
+    var currentHistoryId = historyIds[numberIndex];
     var retries = 2;
 
     while (retries >= 0) {
       try {
         await ensureReady();
 
-        await sendToOneNumber(number, message);
+        await sendToOneNumber(number, message, function (status, detail) {
+          if (!currentHistoryId) {
+            return;
+          }
+
+          try {
+            sendHistory.tambahLangkah(currentHistoryId, status, detail);
+          } catch (historyError) {
+            console.error('Gagal mencatat tahapan pengiriman:', historyError.message);
+          }
+        });
 
         var intl = normalizeNumber(number);
         console.log(`✅ Terkirim ke ${intl}`);
@@ -517,15 +597,41 @@ async function sendMessage(numbers, message) {
             `⚠️ ProtocolError ke ${number}, reset client... (sisa retry: ${retries})`
           );
 
+          if (currentHistoryId) {
+            try {
+              sendHistory.tambahLangkah(
+                currentHistoryId,
+                'RETRYING',
+                `Gangguan koneksi WhatsApp. Mencoba ulang, sisa percobaan: ${retries}.`
+              );
+            } catch (historyError) {
+              console.error('Gagal mencatat retry pengiriman:', historyError.message);
+            }
+          }
+
           try {
             await resetClient();
           } catch (resetErr) {
             console.error('❌ Reset gagal:', resetErr.message);
+
+            if (currentHistoryId) {
+              try {
+                sendHistory.selesaikanRiwayat(
+                  currentHistoryId,
+                  'FAILED',
+                  `Reset koneksi gagal: ${resetErr.message}`
+                );
+              } catch (historyError) {
+                console.error('Gagal menyimpan status gagal:', historyError.message);
+              }
+            }
+
             results.push({
-              number,
+              number: number,
               status: 2,
               message: resetErr.message,
             });
+
             break;
           }
 
@@ -533,8 +639,20 @@ async function sendMessage(numbers, message) {
           continue;
         }
 
+        if (currentHistoryId) {
+          try {
+            sendHistory.selesaikanRiwayat(
+              currentHistoryId,
+              'FAILED',
+              `Pengiriman gagal: ${err.message}`
+            );
+          } catch (historyError) {
+            console.error('Gagal menyimpan status gagal:', historyError.message);
+          }
+        }
+
         results.push({
-          number,
+          number: number,
           status: 2,
           message: err.message,
         });

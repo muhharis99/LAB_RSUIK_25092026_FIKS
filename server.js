@@ -6,6 +6,7 @@ var cors = require('cors');
 var mysql = require('mysql');
 var crypto = require('crypto');
 var path = require('path');
+var sendHistory = require('./sendHistory');
 var {
   sendMessage,
   getGatewayStatus,
@@ -142,6 +143,33 @@ app.post('/admin/logout', requireAdmin, function (req, res) {
 app.get('/admin/api/status', requireAdmin, function (req, res) {
   res.set('Cache-Control', 'no-store');
   res.json({ success: true, ...getGatewayStatus() });
+});
+
+app.get('/admin/api/send-history', requireAdmin, function (req, res) {
+  var limit = parseInt(req.query.limit, 10);
+
+  if (!Number.isInteger(limit) || limit < 1) {
+    limit = 100;
+  }
+
+  limit = Math.min(limit, 500);
+
+  try {
+    var records = sendHistory.ambilRiwayat(limit);
+
+    res.set('Cache-Control', 'no-store');
+    return res.json({
+      success: true,
+      total: records.length,
+      data: records,
+    });
+  } catch (error) {
+    console.error('Gagal mengambil riwayat pengiriman:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Riwayat pengiriman tidak dapat dibaca.',
+    });
+  }
 });
 
 app.get('/admin/api/qr', requireAdmin, function (req, res) {

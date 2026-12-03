@@ -252,6 +252,24 @@ Dashboard menggunakan tema yang diadaptasi dari stylesheet Bootstrap 3.1.0 yang 
 
 Warna hijau pada section bar rumah sakit dan komposisi dua kolom tetap mengikuti tampilan formulir RSUIK yang telah dipilih. Login menggunakan skala heading dan input dari stylesheet tema yang sama.
 
+## Riwayat pengiriman PDF LAB
+
+Dashboard admin menyediakan tab **Riwayat Pengiriman** dengan DataTables untuk menampilkan hasil pengiriman dari endpoint `POST /send`.
+
+Informasi yang ditampilkan:
+- Waktu permintaan pengiriman.
+- Nomor registrasi (7 karakter awal `message`).
+- Nomor tujuan dalam bentuk tersamarkan.
+- Nama file PDF.
+- Status: diproses, terkirim, atau gagal.
+- Proses terakhir serta detail tahapan pengiriman.
+
+Tahapan yang dicatat meliputi permintaan diterima, pengambilan PDF, PDF berhasil diunduh, penerima WhatsApp ditemukan, retry ketika terjadi gangguan protokol, dan hasil akhir pengiriman. Riwayat diperbarui otomatis saat tab terbuka dan dapat dicari, diurutkan, serta dipaginasi melalui DataTables.
+
+Penyimpanan memakai file lokal `data/send-history.json` pada server gateway (bukan tabel database). Maksimal 1.000 catatan terbaru disimpan secara default; jumlahnya dapat diubah melalui `SEND_HISTORY_MAX_RECORDS`. File riwayat tidak masuk Git. Nomor tujuan disamarkan dan isi pesan/caption tidak disimpan. Endpoint pembacaan riwayat `GET /admin/api/send-history` dilindungi autentikasi administrator.
+
+Riwayat mulai tercatat setelah fitur ini dipasang. Pengiriman yang terjadi sebelum pemasangan tidak dapat ditampilkan secara retroaktif karena sebelumnya hanya dicetak ke terminal.
+
 ## Konvensi penulisan script
 
 Kode browser dan backend mengikuti pola penulisan yang digunakan pada script RME/Askep Kerohanian sebagai referensi proyek:
