@@ -15,7 +15,7 @@ const {
 } = require('./sendMessage');
 
 const app = express();
-const port = Number(process.env.PORT || 9000);
+const port = Number(process.env.PORT || 9001);
 const adminUser = process.env.GATEWAY_ADMIN_USER || 'admin';
 const adminPassword = process.env.GATEWAY_ADMIN_PASSWORD || '';
 const adminToken = process.env.GATEWAY_ADMIN_TOKEN || '';
@@ -219,7 +219,7 @@ body{background:#f4f7f5;color:var(--ink);font:14px Arial,sans-serif}.top{backgro
 <div class="row g-3 mb-3">
 <div class="col-md-4"><div class="card p-3 h-100"><div class="muted small">STATUS WHATSAPP</div><div class="d-flex align-items-center gap-2 mt-2"><span id="dot" class="dot"></span><span id="state" class="metric">STARTING</span></div><div id="hint" class="small muted mt-2">Memeriksa koneksi...</div></div></div>
 <div class="col-md-4"><div class="card p-3 h-100"><div class="muted small">NOMOR AKUN TERTAUT</div><div id="number" class="metric mt-2">—</div><div id="name" class="small muted mt-2">Belum terhubung</div></div></div>
-<div class="col-md-4"><div class="card p-3 h-100"><div class="muted small">GATEWAY API</div><div class="metric mt-2">PORT 9000</div><div class="small muted mt-2">POST /send · GET /health</div></div></div></div>
+<div class="col-md-4"><div class="card p-3 h-100"><div class="muted small">GATEWAY API</div><div class="metric mt-2">PORT 9001</div><div class="small muted mt-2">POST /send · GET /health</div></div></div></div>
 <div class="row g-3">
 <div class="col-lg-7"><div class="card p-4 h-100"><div class="d-flex justify-content-between mb-3"><div><h2 class="h5 fw-bold mb-1">QR Pairing</h2><div class="small muted">QR hanya dapat dilihat admin yang login.</div></div><span id="qrStatus" class="badge text-bg-light">Menunggu</span></div>
 <div class="qrbox"><div id="qrPlaceholder" class="text-center muted"><i class="bi bi-qr-code fs-1 d-block mb-2"></i>QR belum tersedia. Klik Buat QR Baru.</div><img id="qrImage" class="hidden" alt="WhatsApp QR"></div>
@@ -261,7 +261,7 @@ $(function(){
 const server = app.listen(port, process.env.HOST || '0.0.0.0', () => {
   console.log('\\n' + '='.repeat(60));
   console.log('🚀 WhatsApp Gateway Server');
-  console.log('📡 http://192.168.0.93:' + port);
+  console.log('📡 http://192.168.0.18:' + port);
   console.log('🖥️ Admin dashboard: http://192.168.0.93:' + port + '/admin');
   console.log('📨 POST /send');
   console.log('❤️  GET  /health');
