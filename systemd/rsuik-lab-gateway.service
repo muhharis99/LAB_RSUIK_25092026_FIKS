@@ -1,0 +1,22 @@
+[Unit]
+Description=RSUIK WhatsApp LAB Gateway
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=rsik
+Group=rsik
+WorkingDirectory=/home/rsik/apps/LAB_RSUIK_25092026_FIKS
+EnvironmentFile=/home/rsik/apps/LAB_RSUIK_25092026_FIKS/.env
+ExecStart=/usr/bin/node /home/rsik/apps/LAB_RSUIK_25092026_FIKS/server.js
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=0
+TimeoutStopSec=45
+KillSignal=SIGTERM
+KillMode=mixed
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
