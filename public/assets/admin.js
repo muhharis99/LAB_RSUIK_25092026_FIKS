@@ -540,7 +540,6 @@ jQuery(function ($) {
                     return;
                 }
 
-                tampilkanPesanError(xhr, 'Login gagal. Periksa username dan password.');
                 $('#loginError').text(
                     (xhr.responseJSON && xhr.responseJSON.message) ||
                     'Login gagal. Periksa username dan password.'
