@@ -83,4 +83,10 @@ assert.ok(adminScript.includes("$('#panelData').addClass('active');"), 'Returnin
 assert.ok(adminCss.includes('.app-shell.login-mode #loginArea') && adminCss.includes('.app-shell.login-mode #dashboardArea'), 'Login mode must explicitly restore its layout independently of dashboard mode.');
 assert.ok(adminCss.includes('.swal2-popup') && adminCss.includes('.swal2-styled.swal2-confirm'), 'Logout confirmation must use the application typography and theme.');
 
+
+assert.ok(adminCss.includes('.tabs .tab-button[aria-selected="true"]'), 'Selected navigation tab must have a dedicated active style.');
+assert.ok(adminCss.includes('background-color: var(--blue);') && adminCss.includes('background-color: var(--red);'), 'Selected navigation tab must be blue and inactive tabs must be red.');
+assert.ok(adminScript.includes("$('.tab-button').attr('aria-selected', 'false');") && adminScript.includes("$(this).attr('aria-selected', 'true');"), 'Clicking a navigation tab must update the selected state.');
+assert.ok(dashboard.includes('id="tabData" role="tab" aria-selected="true"') && dashboard.includes('id="tabPairing" role="tab" aria-selected="false"'), 'Data Gateway must be initially selected and other tabs initially inactive.');
+
 console.log('Admin dashboard contracts passed.');
