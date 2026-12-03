@@ -245,7 +245,7 @@ jQuery(function ($) {
             return record.status === 'FAILED';
         }).length;
         var diproses = records.filter(function (record) {
-            return record.status === 'PROCESSING';
+            return record.status !== 'SENT' && record.status !== 'FAILED';
         }).length;
 
         $('#historySummary').text(
