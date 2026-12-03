@@ -252,6 +252,19 @@ Dashboard menggunakan tema yang diadaptasi dari stylesheet Bootstrap 3.1.0 yang 
 
 Warna hijau pada section bar rumah sakit dan komposisi dua kolom tetap mengikuti tampilan formulir RSUIK yang telah dipilih. Login menggunakan skala heading dan input dari stylesheet tema yang sama.
 
+## Konvensi penulisan script
+
+Kode browser dan backend mengikuti pola penulisan yang digunakan pada script RME/Askep Kerohanian sebagai referensi proyek:
+
+- JavaScript browser dibungkus dengan `jQuery(function ($) { ... })` dan menggunakan `'use strict';`.
+- Variabel menggunakan `var` dan nama fungsi/variabel menggunakan camelCase yang jelas.
+- Fungsi utama ditulis sebagai deklarasi fungsi bernama, bukan callback arrow yang sulit ditelusuri.
+- Request AJAX menyimpan referensi `xhr`, memakai blok `success`, `error`, dan `complete`, serta dapat dibatalkan ketika request sebelumnya masih aktif.
+- Penanganan pesan error dipusatkan pada helper agar respons `message` atau `pesan` dapat ditampilkan konsisten.
+- Struktur view, stylesheet, dan JavaScript dipisahkan menjadi file masing-masing.
+
+Pada Node.js, pola yang sama diterapkan sejauh sesuai dengan CommonJS dan Express; kontrak route, payload, lifecycle WhatsApp, serta pengiriman PDF tetap dipertahankan.
+
 ## Dashboard admin dan pairing WhatsApp
 
 1. Pastikan proses `node server.js` berjalan.
@@ -583,7 +596,10 @@ LAB_RSUIK_25092026_FIKS/
 ├── package.json
 ├── package-lock.json
 ├── public/
-│   └── admin.html
+│   ├── admin.html
+│   └── assets/
+│       ├── admin.css
+│       └── admin.js
 ├── sendMessage.js
 └── server.js
 ```
