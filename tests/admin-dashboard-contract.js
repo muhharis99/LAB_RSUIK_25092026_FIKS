@@ -5,6 +5,7 @@ const fs = require('fs');
 
 const server = fs.readFileSync('server.js', 'utf8');
 const gateway = fs.readFileSync('sendMessage.js', 'utf8');
+const dashboard = fs.readFileSync('public/admin.html', 'utf8');
 
 assert.match(server, /app\.post\('\/send'/, 'Existing PDF /send endpoint must remain.');
 assert.match(server, /process\.env\.PORT \|\| 9001/, 'Default gateway port must be 9001.');
@@ -17,5 +18,12 @@ assert.match(gateway, /PORT: 9001/, 'Gateway default port must be 9001.');
 assert.match(gateway, /function getQrDataUrl\(/, 'QR state accessor must exist.');
 assert.match(gateway, /async function logoutAndSwitchAccount\(/, 'Account switching lifecycle must exist.');
 assert.match(gateway, /const sendMessage = async \(numbers, message\)/, 'Original PDF send contract must remain.');
+
+assert.ok(server.includes("res.sendFile(path.join(__dirname, 'public', 'admin.html'))"), 'Admin route must serve the external dashboard view.');
+assert.ok(dashboard.includes('id="loginForm"'), 'Dashboard login form must exist.');
+assert.ok(dashboard.includes('id="qrImage"'), 'Dashboard QR view must exist.');
+assert.ok(dashboard.includes('id="restart"'), 'Dashboard restart control must exist.');
+assert.ok(dashboard.includes('id="switch"'), 'Dashboard account switch control must exist.');
+assert.ok(dashboard.includes('id="tabDiagnostic"'), 'Dashboard diagnostics tab must exist.');
 
 console.log('Admin dashboard contracts passed.');
