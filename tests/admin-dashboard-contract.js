@@ -1,11 +1,13 @@
 'use strict';
 
-const assert = require('assert');
-const fs = require('fs');
+var assert = require('assert');
+var fs = require('fs');
 
-const server = fs.readFileSync('server.js', 'utf8');
-const gateway = fs.readFileSync('sendMessage.js', 'utf8');
-const dashboard = fs.readFileSync('public/admin.html', 'utf8');
+var server = fs.readFileSync('server.js', 'utf8');
+var gateway = fs.readFileSync('sendMessage.js', 'utf8');
+var dashboard = fs.readFileSync('public/admin.html', 'utf8');
+var adminCss = fs.readFileSync('public/assets/admin.css', 'utf8');
+var adminScript = fs.readFileSync('public/assets/admin.js', 'utf8');
 
 assert.match(server, /app\.post\('\/send'/, 'Existing PDF /send endpoint must remain.');
 assert.match(server, /process\.env\.PORT \|\| 9001/, 'Default gateway port must be 9001.');
@@ -17,35 +19,51 @@ assert.match(server, /app\.post\('\/admin\/api\/restart', requireAdmin/, 'Restar
 assert.match(gateway, /PORT: 9001/, 'Gateway default port must be 9001.');
 assert.match(gateway, /function getQrDataUrl\(/, 'QR state accessor must exist.');
 assert.match(gateway, /async function logoutAndSwitchAccount\(/, 'Account switching lifecycle must exist.');
-assert.match(gateway, /const sendMessage = async \(numbers, message\)/, 'Original PDF send contract must remain.');
+assert.match(gateway, /async function sendMessage\(numbers, message\)/, 'Original PDF send contract must remain.');
 
 assert.ok(server.includes("res.sendFile(path.join(__dirname, 'public', 'admin.html'))"), 'Admin route must serve the external dashboard view.');
 assert.ok(dashboard.includes('id="loginForm"'), 'Dashboard login form must exist.');
 assert.ok(dashboard.includes('<h1 class="page-title" id="pageTitle">RME</h1>'), 'Login header must use the RME title.');
 assert.ok(dashboard.includes('class="login-title">Login RME</h2>'), 'Login card must use the RME title.');
 assert.ok(dashboard.includes('id="resetPasswordHelp"'), 'Password reset help link must exist.');
-assert.ok(dashboard.includes("removeClass('dashboard-mode').addClass('login-mode')"), 'Login view must switch header to login mode.');
-assert.ok(dashboard.includes("removeClass('login-mode').addClass('dashboard-mode')"), 'Dashboard view must switch header to dashboard mode.');
-assert.ok(dashboard.includes('border: 3px solid var(--green)'), 'Login card must use the green RME outline.');
+assert.ok(adminScript.includes("removeClass('dashboard-mode')") && adminScript.includes("addClass('login-mode')"), 'Login view must switch header to login mode.');
+assert.ok(adminScript.includes("removeClass('login-mode')") && adminScript.includes("addClass('dashboard-mode')"), 'Dashboard view must switch header to dashboard mode.');
+assert.ok(adminCss.includes('border: 3px solid var(--green)'), 'Login card must use the green RME outline.');
 assert.ok(dashboard.includes('id="qrImage"'), 'Dashboard QR view must exist.');
 assert.ok(dashboard.includes('id="restart"'), 'Dashboard restart control must exist.');
 assert.ok(dashboard.includes('id="switch"'), 'Dashboard account switch control must exist.');
 assert.ok(dashboard.includes('id="tabDiagnostic"'), 'Dashboard diagnostics tab must exist.');
 
 
-assert.ok(dashboard.includes('font-family: var(--theme-font)'), 'Uploaded Helvetica Neue font theme must be applied.');
-assert.ok(dashboard.includes('font-size: 12px;') && dashboard.includes('line-height: 1.428571;'), 'Uploaded base typography must be applied.');
-assert.ok(dashboard.includes('height: var(--theme-control-height)'), 'Uploaded 24px form control sizing must be applied.');
-assert.ok(dashboard.includes('--coral: rgb(253, 124, 85)'), 'Uploaded coral primary color must be applied.');
-assert.ok(dashboard.includes('--theme-success: #5cb85c'), 'Uploaded success button color must be applied.');
-assert.ok(dashboard.includes('--theme-info: #2196F3'), 'Uploaded info/button blue must be applied.');
-assert.ok(dashboard.includes('--theme-danger: #e84646'), 'Uploaded danger button color must be applied.');
+assert.ok(adminCss.includes('font-family: var(--theme-font)'), 'Uploaded Helvetica Neue font theme must be applied.');
+assert.ok(adminCss.includes('font-size: 12px;') && adminCss.includes('line-height: 1.428571;'), 'Uploaded base typography must be applied.');
+assert.ok(adminCss.includes('height: var(--theme-control-height)'), 'Uploaded 24px form control sizing must be applied.');
+assert.ok(adminCss.includes('--coral: rgb(253, 124, 85)'), 'Uploaded coral primary color must be applied.');
+assert.ok(adminCss.includes('--theme-success: #5cb85c'), 'Uploaded success button color must be applied.');
+assert.ok(adminCss.includes('--theme-info: #2196F3'), 'Uploaded info/button blue must be applied.');
+assert.ok(adminCss.includes('--theme-danger: #e84646'), 'Uploaded danger button color must be applied.');
 
 
 assert.ok(!dashboard.includes('DOKUMEN / MENU GATEWAY'), 'Sidebar document/menu block must be removed.');
 assert.ok(dashboard.includes('id="tabData"') && dashboard.includes('id="tabPairing"') && dashboard.includes('id="tabDiagnostic"') && dashboard.includes('id="tabIntegration"'), 'All gateway navigation tabs must be available in the top navigation.');
 assert.ok(dashboard.includes('id="panelData"') && dashboard.includes('id="panelPairing"') && dashboard.includes('id="panelDiagnostic"') && dashboard.includes('id="panelIntegration"'), 'Each top navigation tab must have a corresponding content panel.');
 assert.ok(dashboard.includes('id="adminLogoutSide" class="btn btn-red header-logout"'), 'Logout action must be moved to the top header.');
-assert.ok(dashboard.includes("$('.tab-button').on('click'"), 'Top navigation must use a unified tab handler.');
+assert.ok(adminScript.includes("$('.tab-button').on('click'"), 'Top navigation must use a unified tab handler.');
+
+
+assert.ok(server.includes("app.use('/assets', express.static("), 'Dashboard assets must be served from a dedicated assets path.');
+assert.ok(dashboard.includes('href="/assets/admin.css"'), 'Dashboard must load an external stylesheet.');
+assert.ok(dashboard.includes('src="/assets/admin.js"'), 'Dashboard must load an external JavaScript file.');
+assert.ok(!dashboard.includes('<script>'), 'Dashboard view must not contain an inline application script.');
+assert.ok(adminScript.startsWith("jQuery(function ($) {"), 'Dashboard script must use the RSUIK jQuery wrapper.');
+assert.ok(adminScript.includes("'use strict';"), 'Dashboard script must enable strict mode.');
+assert.ok(adminScript.includes('var xhrStatus = null;') && adminScript.includes('var xhrLogin = null;'), 'Dashboard script must keep explicit AJAX request references.');
+assert.ok(adminScript.includes('function tampilkanPesanError(xhr, pesanDefault)'), 'Dashboard script must use the shared error-message helper.');
+assert.ok(adminScript.includes('function muatStatusGateway()'), 'Dashboard status loading must use a named function.');
+assert.ok(adminScript.includes('error: function (xhr, textStatus)'), 'Dashboard AJAX must handle request errors explicitly.');
+assert.ok(adminScript.includes('complete: function ()'), 'Dashboard AJAX must reset request state in complete handlers.');
+assert.ok(adminScript.includes('xhr.abort();'), 'Dashboard script must support aborting active requests.');
+assert.ok(adminCss.includes('"Helvetica Neue", Helvetica, Arial, sans-serif'), 'Dashboard stylesheet must retain the supplied RSUIK typography.');
+assert.ok(adminCss.includes('--theme-control-height: 24px'), 'Dashboard stylesheet must retain the supplied form-control sizing.');
 
 console.log('Admin dashboard contracts passed.');

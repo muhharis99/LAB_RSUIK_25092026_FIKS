@@ -1,0 +1,707 @@
+jQuery(function ($) {
+    'use strict';
+
+    var endpoint = window.location.protocol + '//' + window.location.host + '/send';
+    var xhrStatus = null;
+    var xhrQr = null;
+    var xhrLogin = null;
+    var xhrAction = null;
+    var xhrLogout = null;
+    var xhrSession = null;
+    var refreshTimer = null;
+    var qrLoaded = false;
+    var qrTimestamp = null;
+
+    function ajaxGateway(options) {
+        return $.ajax($.extend({
+            cache: false,
+            dataType: 'json'
+        }, options));
+    }
+
+    function requestMasihAktif(xhr) {
+        return !!(xhr && xhr.readyState !== 4);
+    }
+
+    function batalkanRequestGateway(xhr) {
+        if (requestMasihAktif(xhr)) {
+            xhr.abort();
+        }
+    }
+
+    function tampilkanPesanError(xhr, pesanDefault) {
+        var pesan = pesanDefault;
+
+        if (xhr && xhr.responseJSON) {
+            if (xhr.responseJSON.message) {
+                pesan = xhr.responseJSON.message;
+            } else if (xhr.responseJSON.pesan) {
+                pesan = xhr.responseJSON.pesan;
+            }
+        }
+
+        if (window.Swal) {
+            Swal.fire(pesan, '', 'error');
+        } else {
+            window.alert(pesan);
+        }
+    }
+
+    function tampilkanPesanInfo(judul, pesan) {
+        if (window.Swal) {
+            Swal.fire(judul, pesan, 'info');
+        } else {
+            window.alert(judul + '\n' + pesan);
+        }
+    }
+
+    function formatTanggalGateway(value) {
+        if (!value) {
+            return '-';
+        }
+
+        var parsed = new Date(value);
+
+        if (isNaN(parsed.getTime())) {
+            return String(value);
+        }
+
+        return parsed.toLocaleString('id-ID');
+    }
+
+    function kosongkanQrGateway(pesan) {
+        qrLoaded = false;
+        qrTimestamp = null;
+
+        $('#qrImage')
+            .addClass('hidden')
+            .attr('src', '');
+
+        $('#qrPlaceholder')
+            .removeClass('hidden')
+            .html(
+                '<i class="bi bi-qr-code"></i>' +
+                (pesan || 'QR belum tersedia. Klik Buat QR Baru.')
+            );
+    }
+
+    function tampilkanLogin(pesan) {
+        if (refreshTimer) {
+            clearInterval(refreshTimer);
+            refreshTimer = null;
+        }
+
+        batalkanRequestGateway(xhrStatus);
+        batalkanRequestGateway(xhrQr);
+
+        xhrStatus = null;
+        xhrQr = null;
+
+        $('.app-shell')
+            .removeClass('dashboard-mode')
+            .addClass('login-mode');
+
+        $('#pageTitle').text('RME');
+        $('#headerWelcome').addClass('hidden');
+        $('#dashboardArea').addClass('hidden');
+        $('#loginArea').removeClass('hidden');
+        $('#loginError').text(pesan || '');
+    }
+
+    function tampilkanDashboard(muatStatusAwal) {
+        $('.app-shell')
+            .removeClass('login-mode')
+            .addClass('dashboard-mode');
+
+        $('#pageTitle').text('Pengelolaan Gateway WhatsApp Laboratorium');
+        $('#headerWelcome').removeClass('hidden');
+        $('#loginArea').addClass('hidden');
+        $('#dashboardArea').removeClass('hidden');
+
+        if (muatStatusAwal !== false) {
+            muatStatusGateway();
+        }
+
+        if (refreshTimer) {
+            clearInterval(refreshTimer);
+        }
+
+        refreshTimer = setInterval(muatStatusGateway, 5000);
+    }
+
+    function perbaruiTampilanStatus(data) {
+        var state = data.state || 'UNKNOWN';
+        var ready = Boolean(data.ready);
+        var account = data.account || {};
+        var qrState = data.qrAvailable
+            ? 'QR tersedia'
+            : (ready ? 'WhatsApp terhubung' : state);
+
+        $('#stateValue, #sideState, #pairingState').text(state);
+
+        $('#stateDot')
+            .removeClass('ready bad')
+            .toggleClass('ready', ready)
+            .toggleClass(
+                'bad',
+                !ready && ['ERROR', 'AUTH_FAILURE', 'DISCONNECTED'].indexOf(state) !== -1
+            );
+
+        $('#stateHint').text(
+            ready
+                ? 'WhatsApp siap mengirim dokumen.'
+                : (data.qrAvailable ? 'QR tersedia untuk dipindai.' : 'Menunggu koneksi WhatsApp.')
+        );
+
+        $('#healthValue, #sideHealth, #diagnosticHealth').text(
+            ready ? 'READY' : 'BELUM READY'
+        );
+
+        $('#qrStatus, #qrStatusText, #pairingQrState').text(qrState);
+
+        $('#accountNumber, #sideNumber, #qrAccountNumber').text(
+            account.number ? '+' + account.number : 'Belum terhubung'
+        );
+
+        $('#accountName, #sideName, #pairingAccount').text(
+            account.name || 'Belum terhubung'
+        );
+
+        $('#sidePlatform, #platformValue').text(account.platform || '-');
+        $('#lastQr, #lastQrShort').text(formatTanggalGateway(data.lastQrAt));
+        $('#connectedAt, #diagnosticConnectedAt').text(formatTanggalGateway(data.connectedAt));
+        $('#disconnectReason').text(data.lastDisconnectReason || '-');
+        $('#lastError').text(data.error || 'Tidak ada error.');
+        $('#welcomeUser').text(account.name || 'Administrator');
+
+        if (data.qrAvailable) {
+            if (!qrLoaded || qrTimestamp !== data.lastQrAt) {
+                qrLoaded = false;
+                qrTimestamp = data.lastQrAt || null;
+                muatQrGateway(false);
+            }
+        } else if (ready) {
+            kosongkanQrGateway('WhatsApp sudah terhubung dan siap digunakan.');
+        } else if (qrLoaded) {
+            kosongkanQrGateway('QR tidak lagi tersedia. Periksa status pairing.');
+        }
+    }
+
+    function muatStatusGateway() {
+        if (requestMasihAktif(xhrStatus)) {
+            return xhrStatus;
+        }
+
+        var xhrPermintaan = null;
+
+        xhrPermintaan = ajaxGateway({
+            url: '/admin/api/status',
+            type: 'GET',
+            success: function (data) {
+                if (!data || data.success !== true) {
+                    $('#stateHint').text('Respons status gateway tidak valid.');
+                    return;
+                }
+
+                perbaruiTampilanStatus(data);
+            },
+            error: function (xhr, textStatus) {
+                if (textStatus === 'abort') {
+                    return;
+                }
+
+                if (xhr.status === 401) {
+                    tampilkanLogin('Sesi admin berakhir. Silakan login kembali.');
+                    return;
+                }
+
+                $('#stateHint').text('Status gateway gagal diperbarui.');
+            },
+            complete: function () {
+                if (xhrStatus === xhrPermintaan) {
+                    xhrStatus = null;
+                }
+            }
+        });
+
+        xhrStatus = xhrPermintaan;
+
+        return xhrPermintaan;
+    }
+
+    function muatQrGateway(tampilkanError) {
+        if (requestMasihAktif(xhrQr)) {
+            return xhrQr;
+        }
+
+        var xhrPermintaan = null;
+
+        xhrPermintaan = ajaxGateway({
+            url: '/admin/api/qr',
+            type: 'GET',
+            success: function (data) {
+                if (!data || !data.qr) {
+                    kosongkanQrGateway('QR belum tersedia. Klik Buat QR Baru.');
+                    return;
+                }
+
+                $('#qrImage')
+                    .attr('src', data.qr)
+                    .removeClass('hidden');
+
+                $('#qrPlaceholder').addClass('hidden');
+                qrLoaded = true;
+            },
+            error: function (xhr, textStatus) {
+                if (textStatus === 'abort') {
+                    return;
+                }
+
+                if (xhr.status === 401) {
+                    tampilkanLogin('Sesi admin berakhir. Silakan login kembali.');
+                    return;
+                }
+
+                if (tampilkanError) {
+                    tampilkanPesanInfo(
+                        'QR belum tersedia',
+                        (xhr.responseJSON && xhr.responseJSON.message) ||
+                            'Tunggu proses pairing atau buat QR baru.'
+                    );
+                } else if (!qrLoaded) {
+                    kosongkanQrGateway(
+                        'QR belum tersedia. Klik Buat QR Baru ketika WhatsApp belum terhubung.'
+                    );
+                }
+            },
+            complete: function () {
+                if (xhrQr === xhrPermintaan) {
+                    xhrQr = null;
+                }
+            }
+        });
+
+        xhrQr = xhrPermintaan;
+
+        return xhrPermintaan;
+    }
+
+    function kirimAksiGateway(url, data, pesanSukses, callbackSukses) {
+        if (requestMasihAktif(xhrAction)) {
+            return false;
+        }
+
+        $('#newQr, #restart, #switch').prop('disabled', true);
+
+        var xhrPermintaan = null;
+
+        xhrPermintaan = ajaxGateway({
+            url: url,
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(data || {}),
+            success: function (response) {
+                var pesan = response && response.message
+                    ? response.message
+                    : pesanSukses;
+
+                if (typeof callbackSukses === 'function') {
+                    callbackSukses(response);
+                }
+
+                if (window.Swal) {
+                    Swal.fire('Perintah diterima', pesan, 'success');
+                } else {
+                    window.alert(pesan);
+                }
+
+                setTimeout(muatStatusGateway, 1000);
+            },
+            error: function (xhr, textStatus) {
+                if (textStatus === 'abort') {
+                    return;
+                }
+
+                if (xhr.status === 401) {
+                    tampilkanLogin('Sesi admin berakhir. Silakan login kembali.');
+                    return;
+                }
+
+                tampilkanPesanError(xhr, 'Permintaan ke gateway gagal.');
+            },
+            complete: function () {
+                if (xhrAction === xhrPermintaan) {
+                    xhrAction = null;
+                }
+
+                $('#newQr, #restart, #switch').prop('disabled', false);
+            }
+        });
+
+        xhrAction = xhrPermintaan;
+
+        return false;
+    }
+
+    function konfirmasiAksiGateway(judul, pesan, url, data, pesanSukses, callbackSukses) {
+        if (!window.Swal) {
+            if (!window.confirm(judul + '\n' + pesan)) {
+                return false;
+            }
+
+            return kirimAksiGateway(url, data, pesanSukses, callbackSukses);
+        }
+
+        Swal.fire({
+            title: judul,
+            text: pesan,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Lanjutkan',
+            cancelButtonText: 'Batal',
+            confirmButtonColor: '#399f70'
+        }).then(function (result) {
+            if (!result.isConfirmed) {
+                return;
+            }
+
+            kirimAksiGateway(url, data, pesanSukses, callbackSukses);
+        });
+
+        return false;
+    }
+
+    function keluarDashboard() {
+        if (requestMasihAktif(xhrLogout)) {
+            return false;
+        }
+
+        var xhrPermintaan = null;
+
+        xhrPermintaan = ajaxGateway({
+            url: '/admin/logout',
+            type: 'POST',
+            success: function () {
+                tampilkanLogin('Anda sudah keluar dari dashboard.');
+            },
+            error: function (xhr, textStatus) {
+                if (textStatus === 'abort') {
+                    return;
+                }
+
+                if (xhr.status === 401) {
+                    tampilkanLogin('Sesi admin sudah berakhir.');
+                    return;
+                }
+
+                tampilkanPesanError(xhr, 'Logout dashboard gagal.');
+            },
+            complete: function () {
+                if (xhrLogout === xhrPermintaan) {
+                    xhrLogout = null;
+                }
+            }
+        });
+
+        xhrLogout = xhrPermintaan;
+
+        return false;
+    }
+
+    function salinTeksGateway(value, pesanBerhasil) {
+        var teks = String(value || '');
+
+        if (!teks) {
+            tampilkanPesanInfo('Data kosong', 'Tidak ada teks yang dapat disalin.');
+            return;
+        }
+
+        function tampilkanBerhasil() {
+            if (window.Swal) {
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    timer: 1800,
+                    showConfirmButton: false,
+                    icon: 'success',
+                    title: pesanBerhasil
+                });
+            }
+        }
+
+        function salinDenganFallback() {
+            var $temporary = $('<textarea>')
+                .val(teks)
+                .appendTo('body')
+                .trigger('select');
+
+            var berhasil = document.execCommand('copy');
+
+            $temporary.remove();
+
+            if (berhasil) {
+                tampilkanBerhasil();
+            } else {
+                tampilkanPesanError(null, 'Browser tidak dapat menyalin teks secara otomatis.');
+            }
+        }
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(teks)
+                .then(function () {
+                    tampilkanBerhasil();
+                })
+                .catch(function () {
+                    salinDenganFallback();
+                });
+
+            return;
+        }
+
+        salinDenganFallback();
+    }
+
+    function periksaSesiAdmin() {
+        var xhrPermintaan = null;
+
+        xhrPermintaan = ajaxGateway({
+            url: '/admin/api/status',
+            type: 'GET',
+            success: function (data) {
+                tampilkanDashboard(false);
+                perbaruiTampilanStatus(data);
+            },
+            error: function (xhr, textStatus) {
+                if (textStatus === 'abort') {
+                    return;
+                }
+
+                tampilkanLogin('Silakan login untuk mengelola gateway.');
+            },
+            complete: function () {
+                if (xhrSession === xhrPermintaan) {
+                    xhrSession = null;
+                }
+            }
+        });
+
+        xhrSession = xhrPermintaan;
+
+        return xhrPermintaan;
+    }
+
+    $('#resetPasswordHelp').on('click', function (event) {
+        event.preventDefault();
+
+        var pesan = 'Password dashboard dikelola melalui variabel GATEWAY_ADMIN_PASSWORD pada file .env di server. Ubah nilainya, lalu restart service WhatsApp LAB Gateway.';
+
+        tampilkanPesanInfo('Reset Password', pesan);
+
+        return false;
+    });
+
+    $('#loginForm').on('submit', function (event) {
+        event.preventDefault();
+
+        if (requestMasihAktif(xhrLogin)) {
+            return false;
+        }
+
+        var username = $.trim(String($('#username').val() || ''));
+        var password = String($('#password').val() || '');
+
+        if (!username || !password) {
+            $('#loginError').text('Username dan password wajib diisi.');
+            return false;
+        }
+
+        var $button = $('#loginButton');
+        $button
+            .prop('disabled', true)
+            .html('<span class="spinner-border spinner-border-sm me-1"></span> Memeriksa...');
+
+        var xhrPermintaan = null;
+
+        xhrPermintaan = ajaxGateway({
+            url: '/admin/login',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({
+                username: username,
+                password: password
+            }),
+            success: function () {
+                $('#password').val('');
+                $('#loginError').text('');
+                tampilkanDashboard();
+            },
+            error: function (xhr, textStatus) {
+                if (textStatus === 'abort') {
+                    return;
+                }
+
+                $('#loginError').text(
+                    (xhr.responseJSON && xhr.responseJSON.message) ||
+                    'Login gagal. Periksa username dan password.'
+                );
+            },
+            complete: function () {
+                if (xhrLogin === xhrPermintaan) {
+                    xhrLogin = null;
+                }
+
+                $button
+                    .prop('disabled', false)
+                    .html('<i class="bi bi-box-arrow-in-right me-1"></i> Login');
+            }
+        });
+
+        xhrLogin = xhrPermintaan;
+
+        return false;
+    });
+
+    $('.tab-button').on('click', function (event) {
+        event.preventDefault();
+
+        var targetPanel = $(this).attr('data-panel');
+
+        if (!targetPanel || !$('#' + targetPanel).length) {
+            return false;
+        }
+
+        $('.tab-button').attr('aria-selected', 'false');
+        $(this).attr('aria-selected', 'true');
+        $('.tab-panel').removeClass('active');
+        $('#' + targetPanel).addClass('active');
+
+        if (targetPanel === 'panelDiagnostic') {
+            muatStatusGateway();
+        }
+
+        return false;
+    });
+
+    $('#refreshSide, #refreshDiagnostic').on('click', function (event) {
+        event.preventDefault();
+        muatStatusGateway();
+        return false;
+    });
+
+    $('#getQr').on('click', function (event) {
+        event.preventDefault();
+        muatQrGateway(true);
+        return false;
+    });
+
+    $('#newQr').on('click', function (event) {
+        event.preventDefault();
+
+        konfirmasiAksiGateway(
+            'Buat QR baru?',
+            'Client WhatsApp akan diinisialisasi ulang untuk proses pairing.',
+            '/admin/api/qr',
+            {},
+            'Permintaan QR baru diterima. Tunggu QR muncul.'
+        );
+
+        return false;
+    });
+
+    $('#restart').on('click', function (event) {
+        event.preventDefault();
+
+        konfirmasiAksiGateway(
+            'Restart koneksi WhatsApp?',
+            'Sesi perangkat yang tersimpan tidak akan sengaja dihapus.',
+            '/admin/api/restart',
+            {},
+            'Koneksi WhatsApp sedang diinisialisasi ulang.'
+        );
+
+        return false;
+    });
+
+    $('#switch').on('click', function (event) {
+        event.preventDefault();
+
+        if (!window.Swal) {
+            var konfirmasi = window.prompt(
+                'Ketik LOGOUT untuk menghapus sesi dan mengganti nomor WhatsApp:'
+            );
+
+            if (konfirmasi !== 'LOGOUT') {
+                return false;
+            }
+
+            kirimAksiGateway(
+                '/admin/api/logout-account',
+                { confirm: 'LOGOUT' },
+                'Sesi akun lama dihapus. Silakan scan QR dengan nomor pengganti.',
+                function () {
+                    kosongkanQrGateway('Sesi akun telah dilepas. Tunggu QR nomor pengganti.');
+                }
+            );
+
+            return false;
+        }
+
+        Swal.fire({
+            title: 'Logout & Ganti Nomor?',
+            html: 'Sesi akun WhatsApp yang sekarang akan dihapus. Ketik <strong>LOGOUT</strong> untuk melanjutkan.',
+            input: 'text',
+            inputPlaceholder: 'LOGOUT',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Logout & Ganti Nomor',
+            cancelButtonText: 'Batal',
+            confirmButtonColor: '#c76240',
+            preConfirm: function (value) {
+                if (value !== 'LOGOUT') {
+                    Swal.showValidationMessage('Ketik LOGOUT dengan tepat.');
+                    return false;
+                }
+
+                return value;
+            }
+        }).then(function (result) {
+            if (!result.isConfirmed) {
+                return;
+            }
+
+            kirimAksiGateway(
+                '/admin/api/logout-account',
+                { confirm: result.value },
+                'Sesi akun lama dihapus. Silakan scan QR dengan nomor pengganti.',
+                function () {
+                    kosongkanQrGateway('Sesi akun telah dilepas. Tunggu QR nomor pengganti.');
+                }
+            );
+        });
+
+        return false;
+    });
+
+    $('#adminLogoutSide').on('click', function (event) {
+        event.preventDefault();
+        keluarDashboard();
+        return false;
+    });
+
+    $('#copyEndpoint').on('click', function (event) {
+        event.preventDefault();
+        salinTeksGateway(endpoint, 'Endpoint disalin');
+        return false;
+    });
+
+    $('#copyPayload').on('click', function (event) {
+        event.preventDefault();
+        salinTeksGateway($('#payloadExample').text(), 'Payload disalin');
+        return false;
+    });
+
+    $('#serverAddress').text(window.location.hostname || '-');
+    $('#sendEndpoint').text(endpoint);
+
+    periksaSesiAdmin();
+});

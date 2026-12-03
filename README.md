@@ -252,6 +252,19 @@ Dashboard menggunakan tema yang diadaptasi dari stylesheet Bootstrap 3.1.0 yang 
 
 Warna hijau pada section bar rumah sakit dan komposisi dua kolom tetap mengikuti tampilan formulir RSUIK yang telah dipilih. Login menggunakan skala heading dan input dari stylesheet tema yang sama.
 
+## Konvensi penulisan script
+
+Kode browser dan backend mengikuti pola penulisan yang digunakan pada script RME/Askep Kerohanian sebagai referensi proyek:
+
+- JavaScript browser dibungkus dengan `jQuery(function ($) { ... })` dan menggunakan `'use strict';`.
+- Variabel menggunakan `var` dan nama fungsi/variabel menggunakan camelCase yang jelas.
+- Fungsi utama ditulis sebagai deklarasi fungsi bernama, bukan callback arrow yang sulit ditelusuri.
+- Request AJAX menyimpan referensi `xhr`, memakai blok `success`, `error`, dan `complete`, serta dapat dibatalkan ketika request sebelumnya masih aktif.
+- Penanganan pesan error dipusatkan pada helper agar respons `message` atau `pesan` dapat ditampilkan konsisten.
+- Struktur view, stylesheet, dan JavaScript dipisahkan menjadi file masing-masing.
+
+Pada Node.js, pola yang sama diterapkan sejauh sesuai dengan CommonJS dan Express; kontrak route, payload, lifecycle WhatsApp, serta pengiriman PDF tetap dipertahankan.
+
 ## Dashboard admin dan pairing WhatsApp
 
 1. Pastikan proses `node server.js` berjalan.
@@ -583,13 +596,18 @@ LAB_RSUIK_25092026_FIKS/
 ├── package.json
 ├── package-lock.json
 ├── public/
-│   └── admin.html
+│   ├── admin.html
+│   └── assets/
+│       ├── admin.css
+│       └── admin.js
 ├── sendMessage.js
 └── server.js
 ```
 
-- `server.js`: Express HTTP server, route dashboard, autentikasi admin, monitoring, dan endpoint `/send`.
-- `public/admin.html`: dashboard admin responsif untuk login, pairing QR, status gateway, diagnostik, kontrol koneksi, dan contoh integrasi API. Desain mengadopsi header, sidebar dua kolom, section bar hijau, panel putih, serta aksen tombol coral dari referensi UI.
+- `server.js`: Express HTTP server, route dashboard dan API, autentikasi admin, monitoring, serta static route khusus untuk asset dashboard pada `/assets`.
+- `public/admin.html`: struktur view dashboard dan halaman login.
+- `public/assets/admin.css`: theme RSUIK, typography, form control, warna, layout, dan responsivitas.
+- `public/assets/admin.js`: interaksi dashboard berbasis jQuery, login, pemantauan status, QR pairing, aksi koneksi, diagnostik, dan integrasi API.
 - `sendMessage.js`: client `whatsapp-web.js`, LocalAuth, pairing QR, pengunduhan PDF, normalisasi nomor, pengiriman dokumen, dan fungsi pengelolaan koneksi.
 - `.env.example`: contoh variabel environment.
 - `tests/admin-dashboard-contract.js`: pengujian kontrak endpoint dan fitur dashboard.
