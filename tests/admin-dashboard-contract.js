@@ -66,4 +66,6 @@ assert.ok(adminScript.includes('xhr.abort();'), 'Dashboard script must support a
 assert.ok(adminCss.includes('"Helvetica Neue", Helvetica, Arial, sans-serif'), 'Dashboard stylesheet must retain the supplied RSUIK typography.');
 assert.ok(adminCss.includes('--theme-control-height: 24px'), 'Dashboard stylesheet must retain the supplied form-control sizing.');
 
+assert.ok(adminCss.includes('margin: 0 0 10px;'), 'Top gateway navigation must align with the Unit/Gateway section header.');
+
 console.log('Admin dashboard contracts passed.');
