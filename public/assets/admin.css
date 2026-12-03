@@ -888,22 +888,53 @@
       padding-right: 8px;
     }
     .app-shell.dashboard-mode .welcome {
-      position: static;
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 12px;
+      position: absolute;
+      right: 14px;
+      bottom: 9px;
+      display: block;
       text-align: right;
       white-space: nowrap;
-      font-size: 11px;
+      font-size: 10px;
     }
-    .header-logout {
-      min-height: 25px;
-      padding: 6px 10px;
-      font-size: 11px;
+    .dashboard-logout {
+      position: fixed;
+      left: 0;
+      bottom: 50px;
+      z-index: 1050;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 43px;
+      height: 80px;
+      padding: 6px 0;
+      border: 0;
+      border-radius: 0;
+      background: var(--green);
+      color: #fff;
+      font-family: var(--theme-font);
+      font-size: 12px;
+      font-weight: 400;
       line-height: 1;
+      cursor: pointer;
+      box-shadow: none;
+    }
+    .dashboard-logout span {
+      display: inline-block;
+      white-space: nowrap;
+      transform: rotate(-90deg);
+    }
+    .dashboard-logout:hover,
+    .dashboard-logout:focus {
+      background: var(--green-dark);
+      color: #fff;
+      outline: 0;
     }
     @media (max-width: 900px) {
-      .app-shell.dashboard-mode .welcome { justify-content: flex-start; }
+      .app-shell.dashboard-mode .welcome { right: 8px; text-align: left; }
+      .dashboard-logout {
+        bottom: 42px;
+        width: 38px;
+        height: 72px;
+      }
       .tab-button { flex: 0 0 auto; min-width: 160px; }
     }
