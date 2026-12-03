@@ -5,11 +5,13 @@ After=network-online.target
 
 [Service]
 Type=simple
-User=rsik
-Group=rsik
-WorkingDirectory=/home/rsik/apps/LAB_RSUIK_25092026_FIKS
-EnvironmentFile=/home/rsik/apps/LAB_RSUIK_25092026_FIKS/.env
-ExecStart=/usr/bin/node /home/rsik/apps/LAB_RSUIK_25092026_FIKS/server.js
+User=@APP_USER@
+Group=@APP_GROUP@
+WorkingDirectory=@APP_DIR@
+EnvironmentFile=@APP_DIR@/.env
+Environment=HOME=@APP_HOME@
+Environment=PATH=@NODE_DIR@:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ExecStart=@NODE_BIN@ @APP_DIR@/server.js
 Restart=on-failure
 RestartSec=5
 TimeoutStartSec=0
