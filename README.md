@@ -447,70 +447,61 @@ Jika `git pull` menolak karena terdapat perubahan lokal, jangan langsung memakai
 
 ## Menjalankan sebagai service systemd
 
-Untuk instalasi operasional, systemd dapat menjaga proses tetap berjalan setelah sesi terminal ditutup dan saat server reboot. Contoh berikut memakai user `rsik`; sesuaikan user dan path jika berbeda.
+**Mode operasional yang direkomendasikan adalah systemd.** Service ini menjaga proses Node.js tetap berjalan setelah terminal dan sesi desktop ditutup, serta menjalankan gateway otomatis ketika Ubuntu boot. Service akan otomatis dimulai lagi jika proses Node.js gagal secara tidak terduga.
 
-1. Pastikan konfigurasi `.env` selesai dan permission hanya dapat dibaca user aplikasi:
+### Installer otomatis
+
+Setelah repository diperbarui dan konfigurasi `.env` serta dependency sudah tersedia, jalankan:
 
 ```bash
 cd /home/rsik/apps/LAB_RSUIK_25092026_FIKS
-chmod 600 .env
+
+sudo bash scripts/install-systemd.sh
 ```
 
-2. Buat unit service:
+Installer memeriksa file `.env`, direktori dependency, user service, hak akses direktori aplikasi/LocalAuth, port 9001, dan instance gateway yang sedang aktif. Installer tidak mematikan instance gateway aktif secara otomatis karena dapat memutus sesi WhatsApp atau membuat dua proses memakai LocalAuth yang sama.
+
+Default deployment:
+- User service: `rsik`.
+- Direktori aplikasi: `/home/rsik/apps/LAB_RSUIK_25092026_FIKS`.
+- Environment: `/home/rsik/apps/LAB_RSUIK_25092026_FIKS/.env`.
+- Node.js: `/usr/bin/node`.
+- Unit file: `/etc/systemd/system/rsuik-lab-gateway.service`.
+
+Jika user atau direktori berbeda, installer dapat dikonfigurasi melalui variabel `APP_USER`, `APP_DIR`, dan `NODE_BIN`. Pastikan unit file menggunakan nilai yang sama; untuk deployment non-default, tinjau dan sesuaikan unit file sebelum mengaktifkannya.
+
+### Pemeriksaan dan kontrol
 
 ```bash
-sudo nano /etc/systemd/system/rsuik-lab-gateway.service
-```
-
-Isi:
-
-```ini
-[Unit]
-Description=RSUIK WhatsApp LAB Gateway
-After=network.target
-
-[Service]
-Type=simple
-User=rsik
-WorkingDirectory=/home/rsik/apps/LAB_RSUIK_25092026_FIKS
-EnvironmentFile=/home/rsik/apps/LAB_RSUIK_25092026_FIKS/.env
-ExecStart=/usr/bin/node /home/rsik/apps/LAB_RSUIK_25092026_FIKS/server.js
-Restart=on-failure
-RestartSec=5
-
-[Install]
-WantedBy=multi-user.target
-```
-
-3. Periksa lokasi Node.js:
-
-```bash
-command -v node
-```
-
-Jika hasilnya bukan `/usr/bin/node`, ubah `ExecStart` sesuai hasil perintah. `EnvironmentFile` systemd harus berisi assignment sederhana `KEY=value`; hindari sintaks shell seperti `export`, command substitution, atau value yang memerlukan evaluasi shell.
-
-4. Aktifkan service:
-
-```bash
-sudo systemctl daemon-reload
-sudo systemctl enable --now rsuik-lab-gateway
 sudo systemctl status rsuik-lab-gateway --no-pager
-```
-
-5. Lihat log:
-
-```bash
 sudo journalctl -u rsuik-lab-gateway -f
-```
-
-Hentikan service dengan:
-
-```bash
+sudo systemctl restart rsuik-lab-gateway
 sudo systemctl stop rsuik-lab-gateway
+sudo systemctl start rsuik-lab-gateway
+sudo systemctl disable rsuik-lab-gateway
 ```
 
-Jangan menjalankan dua instance gateway dengan direktori LocalAuth yang sama secara bersamaan.
+- `enable`: otomatis berjalan saat boot.
+- `restart`: restart seluruh gateway dan proses WhatsApp; sesi LocalAuth tetap dipertahankan.
+- `stop`: menghentikan HTTP gateway dan koneksi WhatsApp seluruhnya.
+- `disable`: menonaktifkan auto-start ketika boot.
+
+### Perilaku tombol dashboard
+
+Tombol **Logout** hanya mengakhiri sesi administrator dashboard. Tombol **Logout & Ganti Nomor** hanya melepas akun WhatsApp lama, menghapus sesi LocalAuth, lalu menginisialisasi client baru agar QR nomor pengganti dapat dipindai. Kedua tombol tersebut **tidak menghentikan systemd service atau proses HTTP Node.js**. Gateway tetap hidup pada port 9001 agar admin dapat login kembali dan melakukan pairing.
+
+Untuk menghentikan seluruh service, gunakan `sudo systemctl stop rsuik-lab-gateway`. Jangan gunakan tombol pergantian nomor sebagai cara mematikan server.
+
+### Catatan keamanan dan operasional
+
+- Jangan menjalankan `node server.js` manual bersamaan dengan systemd service; keduanya memakai port dan direktori LocalAuth yang sama.
+- `EnvironmentFile` systemd harus memakai format assignment `KEY=value` sederhana; jangan menggunakan `source`, `export`, command substitution, atau sintaks shell lain di file tersebut.
+- File `.env` harus dapat dibaca oleh user service. Batasi permission dan aksesnya.
+- Pastikan user service dapat menulis direktori repository yang dipakai LocalAuth, terutama `.wwebjs_auth`.
+- Proses Chromium/Puppeteer berjalan sebagai user service `rsik`; jangan menjalankan service dengan root hanya untuk mengatasi masalah browser.
+- Jika Node.js tidak berada di `/usr/bin/node`, buat systemd override dan gunakan path absolut dari `command -v node`.
+- Restart otomatis hanya berlaku untuk kegagalan proses; penghentian manual melalui `systemctl stop` tidak memicu restart.
+
 
 ## Troubleshooting
 
