@@ -236,6 +236,22 @@ sudo ufw allow from 192.168.0.0/24 to any port 9001 proto tcp
 
 Jangan membuka port dashboard ke internet publik tanpa reverse proxy HTTPS, pembatasan akses, dan hardening keamanan.
 
+## Tema antarmuka
+
+Dashboard menggunakan tema yang diadaptasi dari stylesheet Bootstrap 3.1.0 yang disediakan untuk proyek ini, sambil mempertahankan layout responsif dan komponen Bootstrap 5 yang sudah digunakan oleh halaman.
+
+- Font utama: `"Helvetica Neue", Helvetica, Arial, sans-serif`.
+- Ukuran dasar: `12px`, line-height `1.428571`, warna teks `#333`, latar `#F5F5F5`.
+- Skala heading: H1 36px, H2 28px, H3 24px, H4 15px, H5 14px, H6 12px.
+- Input: tinggi 24px, padding horizontal 6px, font 12px, border `#ccc`, dengan inset shadow.
+- Tombol primary/coral: `#fd7c55`, hover `#e06d4a`.
+- Tombol success: `#5cb85c`, hover `#47a447`.
+- Tombol info: `#2196F3`, hover `#1976D2`.
+- Tombol danger: `#e84646`, hover `#bd2929`.
+- Tabel memakai garis `#ddd/#ccc`, padding 8px, dan line-height yang sama dengan body.
+
+Warna hijau pada section bar rumah sakit dan komposisi dua kolom tetap mengikuti tampilan formulir RSUIK yang telah dipilih. Login menggunakan skala heading dan input dari stylesheet tema yang sama.
+
 ## Dashboard admin dan pairing WhatsApp
 
 1. Pastikan proses `node server.js` berjalan.
