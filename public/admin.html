@@ -888,13 +888,43 @@
       .login-title { font-size: 24px; }
     }
 
+  
+    .tab-button {
+      flex: 1 1 0;
+      min-width: 0;
+      white-space: nowrap;
+      font-size: 11px;
+      padding-left: 8px;
+      padding-right: 8px;
+    }
+    .app-shell.dashboard-mode .welcome {
+      position: static;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 12px;
+      text-align: right;
+      white-space: nowrap;
+      font-size: 11px;
+    }
+    .header-logout {
+      min-height: 25px;
+      padding: 6px 10px;
+      font-size: 11px;
+      line-height: 1;
+    }
+    @media (max-width: 900px) {
+      .app-shell.dashboard-mode .welcome { justify-content: flex-start; }
+      .tab-button { flex: 0 0 auto; min-width: 160px; }
+    }
+
   </style>
 </head>
 <body>
   <div class="app-shell login-mode">
     <header class="topbar">
       <h1 class="page-title" id="pageTitle">RME</h1>
-      <div class="welcome hidden" id="headerWelcome">Welcome: <strong id="welcomeUser">Administrator</strong></div>
+      <div class="welcome hidden" id="headerWelcome"><span>Welcome: <strong id="welcomeUser">Administrator</strong></span><button type="button" id="adminLogoutSide" class="btn btn-red header-logout"><i class="bi bi-box-arrow-left me-1"></i> Keluar</button></div>
     </header>
 
     <main class="content-wrap">
@@ -957,23 +987,17 @@
               </div>
             </section>
 
-            <section class="sidebar-block">
-              <div class="section-bar">DOKUMEN / MENU GATEWAY</div>
-              <div class="section-body p-0">
-                <div class="nav-list">
-                  <a href="#gatewayData"><i class="bi bi-file-earmark-text"></i> Data Gateway</a>
-                  <a href="#pairingSection"><i class="bi bi-file-earmark-text"></i> Pengaturan Pairing WhatsApp</a>
-                  <a href="#diagnosticSection"><i class="bi bi-file-earmark-text"></i> Diagnostik Gateway</a>
-                  <a href="#integrationSection"><i class="bi bi-file-earmark-text"></i> Integrasi Laboratorium</a>
-                </div>
-                <div class="p-2">
-                  <button id="adminLogoutSide" class="side-logout"><i class="bi bi-box-arrow-left me-1"></i> Keluar</button>
-                </div>
-              </div>
-            </section>
           </aside>
 
           <div class="main-panel">
+            <div class="tabs" role="tablist" aria-label="Menu gateway">
+              <button class="tab-button" id="tabData" role="tab" aria-selected="true" aria-controls="panelData" data-panel="panelData">Data Gateway</button>
+              <button class="tab-button" id="tabPairing" role="tab" aria-selected="false" aria-controls="panelPairing" data-panel="panelPairing">Pengaturan Pairing WhatsApp</button>
+              <button class="tab-button" id="tabDiagnostic" role="tab" aria-selected="false" aria-controls="panelDiagnostic" data-panel="panelDiagnostic">Diagnostik Gateway</button>
+              <button class="tab-button" id="tabIntegration" role="tab" aria-selected="false" aria-controls="panelIntegration" data-panel="panelIntegration">Integrasi Laboratorium</button>
+            </div>
+
+            <section id="panelData" class="tab-panel active" role="tabpanel" aria-labelledby="tabData">
             <section id="gatewayData" class="panel-section">
               <div class="section-bar">DATA GATEWAY</div>
               <div class="panel-content">
@@ -1018,13 +1042,9 @@
                 <div class="help-text text-end" id="stateHint">Memeriksa koneksi WhatsApp...</div>
               </div>
             </section>
+            </section>
 
-            <div class="tabs" role="tablist" aria-label="Menu gateway">
-              <button class="tab-button" id="tabPairing" role="tab" aria-selected="true" aria-controls="panelPairing">WhatsApp Gateway & Pairing</button>
-              <button class="tab-button" id="tabDiagnostic" role="tab" aria-selected="false" aria-controls="panelDiagnostic">Diagnostik & Integrasi</button>
-            </div>
-
-            <section id="panelPairing" class="tab-panel active" role="tabpanel" aria-labelledby="tabPairing">
+            <section id="panelPairing" class="tab-panel" role="tabpanel" aria-labelledby="tabPairing">
               <section id="pairingSection" class="panel-section">
                 <div class="section-bar">B. PENGATURAN PAIRING WHATSAPP</div>
                 <div class="panel-content">
@@ -1120,6 +1140,10 @@
                 </div>
               </section>
 
+
+            
+
+            <section id="panelIntegration" class="tab-panel" role="tabpanel" aria-labelledby="tabIntegration">
               <section id="integrationSection" class="panel-section">
                 <div class="section-bar">INTEGRASI LABORATORIUM</div>
                 <div class="panel-content">
@@ -1147,6 +1171,8 @@
                 </div>
               </section>
             </section>
+          </div>
+
           </div>
         </div>
       </section>
@@ -1332,17 +1358,12 @@
         });
       });
 
-      $('#tabPairing').on('click', function () {
-        $('#tabPairing').attr('aria-selected', 'true');
-        $('#tabDiagnostic').attr('aria-selected', 'false');
-        $('#panelPairing').addClass('active');
-        $('#panelDiagnostic').removeClass('active');
-      });
-      $('#tabDiagnostic').on('click', function () {
-        $('#tabPairing').attr('aria-selected', 'false');
-        $('#tabDiagnostic').attr('aria-selected', 'true');
-        $('#panelPairing').removeClass('active');
-        $('#panelDiagnostic').addClass('active');
+      $('.tab-button').on('click', function () {
+        var targetPanel = $(this).attr('data-panel');
+        $('.tab-button').attr('aria-selected', 'false');
+        $(this).attr('aria-selected', 'true');
+        $('.tab-panel').removeClass('active');
+        $('#' + targetPanel).addClass('active');
       });
 
       $('#refreshSide, #refreshDiagnostic').on('click', refreshStatus);
