@@ -17,7 +17,7 @@ npm install
 cp .env.example .env
 ```
 
-Keep the existing gateway network settings in `.env`, especially `PORT=9000` and `HOST=0.0.0.0`.
+Keep the existing gateway network settings in `.env`, especially `PORT=9001` and `HOST=0.0.0.0`.
 
 ## Run
 
@@ -63,7 +63,7 @@ http://192.168.0.16/serverx/assets/rme/pdf/172.16.18.18
 The laboratory JavaScript can therefore continue calling:
 
 ```text
-http://192.168.0.93:9000/send
+http://192.168.0.93:9001/send
 ```
 
 without opening `wa.me` when the gateway is ready and the PDF is available.
@@ -107,7 +107,7 @@ Logs out the currently connected WhatsApp account, clears the LocalAuth session,
 ```text
 Existing Lab JavaScript
         ↓
-POST http://192.168.0.93:9000/send
+POST http://192.168.0.93:9001/send
         ↓
 Express API
         ↓
@@ -127,7 +127,7 @@ See `.env.example`. Do not commit `.env`, session directories, `node_modules`, o
 
 ## Admin dashboard — WhatsApp LAB
 
-Dashboard control tersedia pada `/admin` di port gateway saat ini (default 9000). Halaman ini menyediakan status koneksi, nomor akun, QR pairing, restart, logout/ganti akun, dan health diagnostics.
+Dashboard control tersedia pada `/admin` di port gateway saat ini (default 9001). Halaman ini menyediakan status koneksi, nomor akun, QR pairing, restart, logout/ganti akun, dan health diagnostics.
 
 Atur password admin yang kuat pada file `.env` sebelum membuka dashboard di jaringan:
 
@@ -149,6 +149,6 @@ Endpoint administrasi (semua API selain login memerlukan sesi admin):
 - `POST /admin/api/restart` — restart client tanpa menghapus sesi
 - `POST /admin/api/logout-account` — logout dan hapus sesi lama; body wajib `{"confirm":"LOGOUT"}`
 
-Endpoint LAB yang sudah digunakan tetap dipertahankan: `POST /send`, body `{numbers,message}`, dan port 9000. Halaman root `/` diarahkan ke dashboard agar QR tidak tampil secara publik.
+Endpoint LAB yang sudah digunakan tetap dipertahankan: `POST /send`, body `{numbers,message}`, dan port 9001. Halaman root `/` diarahkan ke dashboard agar QR tidak tampil secara publik.
 
 Pergantian nomor mengakhiri sesi WhatsApp yang tertaut saat ini. Setelah logout, pindai QR yang baru menggunakan akun pengganti. Lakukan deployment dari branch yang sudah ditinjau, kemudian uji QR, health, dan pengiriman PDF di server.
