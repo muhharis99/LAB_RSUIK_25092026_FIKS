@@ -75,7 +75,7 @@ let connectedAt = null;
 let lastDisconnectReason = null;
 
 const CONFIG = {
-  PORT: 9000,
+  PORT: 9001,
   MESSAGE_DELAY: 4000,
   READY_TIMEOUT: 60000,
   DOWNLOAD_TIMEOUT: 30000,
