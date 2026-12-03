@@ -61,6 +61,16 @@ if [[ -z "$NODE_BIN" && -x "$APP_HOME/.nvm/current/bin/node" ]]; then
     NODE_BIN="$APP_HOME/.nvm/current/bin/node"
 fi
 
+if [[ -z "$NODE_BIN" && -d "$APP_HOME/.nvm/versions/node" ]]; then
+    NVM_DEFAULT="$(cat "$APP_HOME/.nvm/alias/default" 2>/dev/null || true)"
+
+    if [[ -n "$NVM_DEFAULT" && -x "$APP_HOME/.nvm/versions/node/$NVM_DEFAULT/bin/node" ]]; then
+        NODE_BIN="$APP_HOME/.nvm/versions/node/$NVM_DEFAULT/bin/node"
+    else
+        NODE_BIN="$(find "$APP_HOME/.nvm/versions/node" -mindepth 3 -maxdepth 3 -type f -name node -print 2>/dev/null | sort -V | tail -n 1 || true)"
+    fi
+fi
+
 if [[ -z "$NODE_BIN" || "$NODE_BIN" != /* || ! -x "$NODE_BIN" ]]; then
     echo "Node.js tidak ditemukan melalui login shell user $APP_USER."
     echo "Jalankan command -v node sebagai user aplikasi, lalu ulangi dengan:"
