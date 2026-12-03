@@ -104,9 +104,22 @@ jQuery(function ($) {
         $('#pageTitle').text('RME');
         $('#headerWelcome').addClass('hidden');
         $('#adminLogoutSide').addClass('hidden');
+
+        // Pulihkan keadaan awal halaman login setelah sesi dashboard berakhir.
         $('#dashboardArea').addClass('hidden');
         $('#loginArea').removeClass('hidden');
+        $('#loginForm')[0].reset();
+        $('#password').val('');
+        $('#loginButton')
+            .prop('disabled', false)
+            .text('Login');
         $('#loginError').text(pesan || '');
+
+        // Saat login berikutnya berhasil, buka kembali tab Data Gateway.
+        $('.tab-button').attr('aria-selected', 'false');
+        $('#tabData').attr('aria-selected', 'true');
+        $('.tab-panel').removeClass('active');
+        $('#panelData').addClass('active');
     }
 
     function tampilkanDashboard(muatStatusAwal) {
@@ -373,6 +386,36 @@ jQuery(function ($) {
         return false;
     }
 
+    function konfirmasiKeluarDashboard() {
+        if (!window.Swal) {
+            if (!window.confirm('Apakah Anda ingin keluar dari program ?')) {
+                return false;
+            }
+
+            keluarDashboard();
+            return false;
+        }
+
+        Swal.fire({
+            title: 'Apakah Anda ingin keluar dari program ?',
+            icon: 'warning',
+            iconColor: '#f8bb86',
+            showCancelButton: true,
+            confirmButtonText: 'Ya',
+            cancelButtonText: 'Tidak',
+            confirmButtonColor: '#dd6b55',
+            cancelButtonColor: '#a5a5a5',
+            focusCancel: true,
+            allowOutsideClick: false
+        }).then(function (result) {
+            if (result.isConfirmed) {
+                keluarDashboard();
+            }
+        });
+
+        return false;
+    }
+
     function keluarDashboard() {
         if (requestMasihAktif(xhrLogout)) {
             return false;
@@ -384,7 +427,7 @@ jQuery(function ($) {
             url: '/admin/logout',
             type: 'POST',
             success: function () {
-                tampilkanLogin('Anda sudah keluar dari dashboard.');
+                tampilkanLogin('');
             },
             error: function (xhr, textStatus) {
                 if (textStatus === 'abort') {
@@ -392,7 +435,7 @@ jQuery(function ($) {
                 }
 
                 if (xhr.status === 401) {
-                    tampilkanLogin('Sesi admin sudah berakhir.');
+                    tampilkanLogin('');
                     return;
                 }
 
@@ -478,7 +521,7 @@ jQuery(function ($) {
                     return;
                 }
 
-                tampilkanLogin('Silakan login untuk mengelola gateway.');
+                tampilkanLogin('');
             },
             complete: function () {
                 if (xhrSession === xhrPermintaan) {
@@ -686,7 +729,7 @@ jQuery(function ($) {
 
     $('#adminLogoutSide').on('click', function (event) {
         event.preventDefault();
-        keluarDashboard();
+        konfirmasiKeluarDashboard();
         return false;
     });
 
