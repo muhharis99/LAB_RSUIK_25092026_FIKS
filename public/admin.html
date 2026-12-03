@@ -46,30 +46,6 @@
       display: flex;
       flex-direction: column;
     }
-    .corner-ribbon {
-      position: absolute;
-      top: -2px;
-      left: -1px;
-      z-index: 5;
-      width: 82px;
-      height: 50px;
-      overflow: hidden;
-      color: #fff;
-      pointer-events: none;
-    }
-    .corner-ribbon span {
-      position: absolute;
-      top: 9px;
-      left: -23px;
-      width: 91px;
-      padding: 4px 0;
-      transform: rotate(-45deg);
-      text-align: center;
-      color: #fff;
-      background: var(--green);
-      font-size: 10px;
-      letter-spacing: .02em;
-    }
     .topbar {
       position: relative;
       min-height: 65px;
@@ -513,7 +489,6 @@
 </head>
 <body>
   <div class="app-shell">
-    <div class="corner-ribbon"><span>HOME</span></div>
     <header class="topbar">
       <h1 class="page-title">Pengelolaan Gateway WhatsApp Laboratorium</h1>
       <div class="welcome">Welcome: <strong id="welcomeUser">Administrator</strong></div>
