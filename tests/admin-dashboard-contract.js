@@ -41,4 +41,11 @@ assert.ok(dashboard.includes('--theme-success: #5cb85c'), 'Uploaded success butt
 assert.ok(dashboard.includes('--theme-info: #2196F3'), 'Uploaded info/button blue must be applied.');
 assert.ok(dashboard.includes('--theme-danger: #e84646'), 'Uploaded danger button color must be applied.');
 
+
+assert.ok(!dashboard.includes('DOKUMEN / MENU GATEWAY'), 'Sidebar document/menu block must be removed.');
+assert.ok(dashboard.includes('id="tabData"') && dashboard.includes('id="tabPairing"') && dashboard.includes('id="tabDiagnostic"') && dashboard.includes('id="tabIntegration"'), 'All gateway navigation tabs must be available in the top navigation.');
+assert.ok(dashboard.includes('id="panelData"') && dashboard.includes('id="panelPairing"') && dashboard.includes('id="panelDiagnostic"') && dashboard.includes('id="panelIntegration"'), 'Each top navigation tab must have a corresponding content panel.');
+assert.ok(dashboard.includes('id="adminLogoutSide" class="btn btn-red header-logout"'), 'Logout action must be moved to the top header.');
+assert.ok(dashboard.includes("$('.tab-button').on('click'"), 'Top navigation must use a unified tab handler.');
+
 console.log('Admin dashboard contracts passed.');
