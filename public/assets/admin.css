@@ -502,6 +502,54 @@
       font-size: 10px;
       line-height: 1.4;
     }
+
+    /* Keep the login view identical on first load and after dashboard logout. */
+    .app-shell.login-mode {
+      width: min(1280px, calc(100% - 40px));
+      min-height: calc(100vh - 2px);
+      display: flex;
+      flex-direction: column;
+    }
+    .app-shell.login-mode .topbar {
+      min-height: 62px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 16px;
+    }
+    .app-shell.login-mode .page-title {
+      display: block;
+      width: 100%;
+      margin: 0;
+      text-align: center;
+      font-size: 30px;
+      line-height: 1.2;
+      font-weight: 400;
+    }
+    .app-shell.login-mode .content-wrap {
+      display: block;
+      flex: 1 0 auto;
+      padding: 15px 12px 18px;
+    }
+    .app-shell.login-mode #loginArea {
+      display: grid;
+      place-items: start center;
+      width: 100%;
+      min-height: calc(100vh - 145px);
+      padding: 74px 12px 28px;
+    }
+    .app-shell.login-mode #dashboardArea,
+    .app-shell.login-mode #adminLogoutSide,
+    .app-shell.login-mode #headerWelcome {
+      display: none !important;
+    }
+    .app-shell.dashboard-mode #loginArea {
+      display: none !important;
+    }
+    .app-shell.dashboard-mode #dashboardArea {
+      display: block;
+    }
+
     .hidden { display: none !important; }
     .side-logout {
       display: block;
@@ -560,6 +608,39 @@
       .field-row, .pairing-fields .field-row { grid-template-columns: 42% minmax(0,58%); }
       .pairing-fields .field-row label { overflow-wrap: anywhere; }
     }
+
+    /* SweetAlert2 logout confirmation uses the legacy RSUIK button palette. */
+    .swal2-popup {
+      font-family: var(--theme-font);
+      border-radius: 0;
+      padding: 1.5em 1.6em 1.7em;
+    }
+    .swal2-title {
+      color: #595959;
+      font-family: var(--theme-font);
+      font-size: 23px;
+      font-weight: 600;
+      line-height: 1.25;
+    }
+    .swal2-icon.swal2-warning {
+      border-color: #f8bb86;
+      color: #f8bb86;
+    }
+    .swal2-styled.swal2-confirm {
+      border-radius: 0 !important;
+      background-color: #dd6b55 !important;
+      font-family: var(--theme-font);
+      font-size: 12px;
+      font-weight: 400;
+    }
+    .swal2-styled.swal2-cancel {
+      border-radius: 0 !important;
+      background-color: #a5a5a5 !important;
+      font-family: var(--theme-font);
+      font-size: 12px;
+      font-weight: 400;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; }
     }
