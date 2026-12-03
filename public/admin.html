@@ -573,6 +573,321 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; }
     }
+  
+    /* =========================================================
+       RSUIK legacy Bootstrap theme
+       Source: user-provided theme stylesheet (Bootstrap 3.1.0)
+       Applied to login and gateway dashboard without changing
+       the existing responsive layout or JavaScript behavior.
+       ========================================================= */
+    :root {
+      --coral: rgb(253, 124, 85);
+      --coral-dark: rgb(224, 109, 74);
+      --theme-success: #5cb85c;
+      --theme-success-hover: #47a447;
+      --theme-info: #2196F3;
+      --theme-info-hover: #1976D2;
+      --theme-danger: #e84646;
+      --theme-danger-hover: #bd2929;
+      --theme-text: #333;
+      --theme-muted: #999;
+      --theme-page: #F5F5F5;
+      --theme-border: #ccc;
+      --theme-control-height: 24px;
+      --theme-font: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    }
+
+    html {
+      font-size: 62.5%;
+      -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+    }
+
+    body {
+      font-family: var(--theme-font);
+      font-size: 12px;
+      line-height: 1.428571;
+      color: var(--theme-text);
+      background-color: var(--theme-page);
+      overflow-x: hidden;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      line-height: inherit;
+    }
+
+    a {
+      color: #000;
+      text-decoration: none;
+    }
+
+    a:hover, a:focus {
+      color: #807d7d;
+    }
+
+    h1, h2, h3, h4, h5, h6,
+    .h1, .h2, .h3, .h4, .h5, .h6 {
+      font-family: inherit;
+      font-weight: 500;
+      line-height: 1.1;
+      color: inherit;
+    }
+
+    h1, .h1 { font-size: 36px; margin-top: 16px; margin-bottom: 8px; }
+    h2, .h2 { font-size: 28px; margin-top: 16px; margin-bottom: 8px; }
+    h3, .h3 { font-size: 24px; margin-top: 16px; margin-bottom: 8px; }
+    h4, .h4 { font-size: 15px; margin-top: 8px; margin-bottom: 10px; }
+    h5, .h5 { font-size: 14px; margin-top: 8px; margin-bottom: 10px; }
+    h6, .h6 { font-size: 12px; margin-top: 8px; margin-bottom: 10px; }
+
+    .form-control {
+      display: block;
+      width: 100%;
+      height: var(--theme-control-height);
+      min-height: var(--theme-control-height);
+      padding: 0 6px;
+      font-family: inherit;
+      font-size: 12px;
+      line-height: 2;
+      color: #555;
+      background-color: #fff;
+      background-image: none;
+      border: 1px solid var(--theme-border);
+      border-radius: 0;
+      box-shadow: inset 0 1px 1px rgba(0, 0, 0, .075);
+      transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out;
+    }
+
+    .form-control:focus {
+      border-color: #66afe9;
+      outline: 0;
+      box-shadow: inset 0 1px 1px rgba(0, 0, 0, .075), 0 0 8px rgba(102, 175, 233, .6);
+    }
+
+    .form-control::placeholder { color: var(--theme-muted); opacity: 1; }
+    .form-control[disabled],
+    .form-control[readonly],
+    fieldset[disabled] .form-control {
+      cursor: not-allowed;
+      background-color: #eee;
+      opacity: 1;
+    }
+
+    textarea.form-control { height: auto; min-height: 58px; }
+    .form-group { margin-bottom: 8px; }
+
+    .btn {
+      display: inline-block;
+      min-height: 24px;
+      padding: 11px 8px;
+      margin-bottom: 0;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 400;
+      line-height: 0;
+      text-align: center;
+      white-space: nowrap;
+      vertical-align: middle;
+      cursor: pointer;
+      user-select: none;
+      background-image: none;
+      border: 1px solid transparent;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    .btn:focus, .btn:hover {
+      color: #fff;
+      text-decoration: none;
+    }
+
+    .btn-primary,
+    .btn-coral,
+    .btn-primary-a,
+    .btn-primary-b,
+    .btn-primary-c,
+    .btn-primary-d {
+      color: #fff;
+      background-color: var(--coral);
+      border-color: var(--coral);
+    }
+
+    .btn-primary:hover,
+    .btn-primary:focus,
+    .btn-coral:hover,
+    .btn-coral:focus,
+    .btn-primary-a:hover,
+    .btn-primary-b:hover,
+    .btn-primary-c:hover,
+    .btn-primary-d:hover {
+      color: #fff;
+      background-color: var(--coral-dark);
+      border-color: var(--coral-dark);
+    }
+
+    .btn-green,
+    .btn-success,
+    .btn-rme-login {
+      color: #fff;
+      background-color: var(--theme-success);
+      border-color: #4cae4c;
+    }
+
+    .btn-green:hover,
+    .btn-green:focus,
+    .btn-success:hover,
+    .btn-success:focus,
+    .btn-rme-login:hover,
+    .btn-rme-login:focus {
+      color: #fff;
+      background-color: var(--theme-success-hover);
+      border-color: #398439;
+    }
+
+    .btn-blue,
+    .btn-info,
+    .tab-button {
+      color: #fff;
+      background-color: var(--theme-info);
+      border-color: var(--theme-info);
+    }
+
+    .btn-blue:hover,
+    .btn-blue:focus,
+    .btn-info:hover,
+    .btn-info:focus,
+    .tab-button:hover {
+      color: #fff;
+      background-color: var(--theme-info-hover);
+      border-color: var(--theme-info-hover);
+    }
+
+    .btn-red,
+    .btn-danger {
+      color: #fff;
+      background-color: var(--theme-danger);
+      border-color: var(--theme-danger);
+    }
+
+    .btn-red:hover,
+    .btn-red:focus,
+    .btn-danger:hover,
+    .btn-danger:focus {
+      color: #fff;
+      background-color: var(--theme-danger-hover);
+      border-color: var(--theme-danger-hover);
+    }
+
+    .btn-outline-soft {
+      color: #333;
+      background: #fff;
+      border: 1px solid var(--theme-border);
+    }
+
+    .btn-outline-soft:hover,
+    .btn-outline-soft:focus {
+      color: #333;
+      background: #ebebeb;
+      border-color: #adadad;
+    }
+
+    .status-table td,
+    .table > tbody > tr > td,
+    .table > tbody > tr > th,
+    .table > tfoot > tr > td,
+    .table > tfoot > tr > th,
+    .table > thead > tr > td,
+    .table > thead > tr > th {
+      padding: 8px;
+      line-height: 1.428571;
+      vertical-align: middle;
+      border-top: 1px solid #ddd;
+    }
+
+    .table-bordered,
+    .table-bordered > tbody > tr > td,
+    .table-bordered > tbody > tr > th,
+    .table-bordered > tfoot > tr > td,
+    .table-bordered > tfoot > tr > th,
+    .table-bordered > thead > tr > td,
+    .table-bordered > thead > tr > th {
+      border: 1px solid var(--theme-border);
+    }
+
+    .status-table td { border: 1px solid var(--theme-border); }
+
+    /* Keep hospital section bars/layout; align component typography to the theme. */
+    .section-bar {
+      font-family: var(--theme-font);
+      font-size: 12px;
+      line-height: 1.2;
+      font-weight: 600;
+    }
+
+    .field-label,
+    .field-row label,
+    .login-field-label {
+      font-family: var(--theme-font);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .nav-list a,
+    .side-row,
+    .status-table,
+    .action-title,
+    .action-box h3,
+    .tab-button {
+      font-family: var(--theme-font);
+      font-size: 12px;
+    }
+
+    .help-text,
+    .metric-note,
+    .welcome,
+    .footer,
+    .login-error {
+      font-family: var(--theme-font);
+    }
+
+    /* The RME login uses the source stylesheet's h1/h2 and compact form scale. */
+    .app-shell.login-mode .page-title {
+      font-family: var(--theme-font);
+      font-size: 36px;
+      line-height: 1.1;
+      font-weight: 500;
+    }
+
+    .login-title {
+      font-family: var(--theme-font);
+      font-size: 28px;
+      line-height: 1.1;
+      font-weight: 500;
+    }
+
+    .login-card .form-control {
+      height: 24px;
+      min-height: 24px;
+      padding: 0 6px;
+      font-size: 12px;
+      line-height: 2;
+    }
+
+    .btn-rme-login {
+      height: 24px;
+      min-height: 24px;
+      padding: 11px 8px;
+      font-size: 12px;
+      line-height: 0;
+      font-weight: 400;
+    }
+
+    @media (max-width: 680px) {
+      .app-shell.login-mode .page-title { font-size: 28px; }
+      .login-title { font-size: 24px; }
+    }
+
   </style>
 </head>
 <body>

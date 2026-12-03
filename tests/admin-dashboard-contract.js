@@ -32,4 +32,13 @@ assert.ok(dashboard.includes('id="restart"'), 'Dashboard restart control must ex
 assert.ok(dashboard.includes('id="switch"'), 'Dashboard account switch control must exist.');
 assert.ok(dashboard.includes('id="tabDiagnostic"'), 'Dashboard diagnostics tab must exist.');
 
+
+assert.ok(dashboard.includes('font-family: var(--theme-font)'), 'Uploaded Helvetica Neue font theme must be applied.');
+assert.ok(dashboard.includes('font-size: 12px;') && dashboard.includes('line-height: 1.428571;'), 'Uploaded base typography must be applied.');
+assert.ok(dashboard.includes('height: var(--theme-control-height)'), 'Uploaded 24px form control sizing must be applied.');
+assert.ok(dashboard.includes('--coral: rgb(253, 124, 85)'), 'Uploaded coral primary color must be applied.');
+assert.ok(dashboard.includes('--theme-success: #5cb85c'), 'Uploaded success button color must be applied.');
+assert.ok(dashboard.includes('--theme-info: #2196F3'), 'Uploaded info/button blue must be applied.');
+assert.ok(dashboard.includes('--theme-danger: #e84646'), 'Uploaded danger button color must be applied.');
+
 console.log('Admin dashboard contracts passed.');
