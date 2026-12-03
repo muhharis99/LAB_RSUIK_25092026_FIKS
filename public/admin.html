@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#369d6d">
+  <title>RSUIK · WhatsApp LAB Gateway</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --green: #369d6d;
+      --green-dark: #287c55;
+      --green-soft: #eaf5ee;
+      --coral: #f98861;
+      --coral-dark: #e06d4a;
+      --blue: #1976bd;
+      --red: #e84d4d;
+      --ink: #2e3732;
+      --muted: #828b85;
+      --line: #d9dedb;
+      --surface: #fff;
+      --page: #f3f5f3;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--ink);
+      font: 13px Arial, Helvetica, sans-serif;
+      border-top: 3px solid var(--green);
+    }
+    button, input { font: inherit; }
+    .app-shell {
+      width: min(1480px, calc(100% - 34px));
+      min-height: calc(100vh - 3px);
+      margin: 0 auto;
+      background: #fff;
+      border-left: 1px solid #e2e6e3;
+      border-right: 1px solid #e2e6e3;
+      display: flex;
+      flex-direction: column;
+    }
+    .topbar {
+      min-height: 72px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 18px;
+      padding: 12px 24px;
+      border-bottom: 1px solid #e3e8e4;
+      background: #fff;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .brand-mark {
+      width: 40px; height: 40px; flex: 0 0 40px;
+      display: grid; place-items: center;
+      border-radius: 10px; background: var(--green-soft);
+      color: var(--green-dark); font-size: 23px;
+    }
+    .brand-name { font-size: 14px; font-weight: 700; line-height: 1.25; }
+    .brand-sub { color: var(--muted); font-size: 11px; margin-top: 2px; }
+    .page-title { text-align: center; font-size: clamp(18px, 2vw, 25px); font-weight: 500; }
+    .welcome { text-align: right; color: #6c756f; font-size: 11px; }
+    .welcome strong { color: var(--ink); }
+    .corner-ribbon {
+      position: fixed; left: -34px; top: 22px; z-index: 5;
+      width: 112px; padding: 5px 0; text-align: center;
+      transform: rotate(-45deg); background: var(--green);
+      color: #fff; font-size: 10px; letter-spacing: .08em;
+      box-shadow: 0 2px 5px #00000014;
+    }
+    .content-wrap { flex: 1; padding: 24px 24px 20px; }
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(245px, 29%) minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+    .sidebar, .main-panel { min-width: 0; }
+    .sidebar-block { margin-bottom: 17px; }
+    .section-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      min-height: 31px; padding: 7px 10px;
+      background: var(--green); color: white;
+      text-transform: uppercase; font-weight: 700; letter-spacing: .01em;
+      font-size: 12px;
+    }
+    .section-bar.light { background: #b9ddc9; color: #345342; }
+    .section-body {
+      padding: 11px;
+      border: 1px solid #e0e5e1;
+      border-top: 0;
+      background: #fff;
+    }
+    .field-label { display: block; font-weight: 700; margin-bottom: 5px; }
+    .form-control, .form-select {
+      min-height: 36px; border-radius: 0; border-color: #cfd5d1;
+      font-size: 13px; box-shadow: none !important;
+    }
+    .form-control:focus, .form-select:focus { border-color: var(--green); }
+    .btn {
+      border-radius: 0;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 12px;
+    }
+    .btn-primary-a, .btn-primary-b, .btn-primary-c, .btn-primary-d {
+      color: #fff; border: 1px solid var(--coral); background: var(--coral);
+    }
+    .btn-primary-b { background: #fa9572; border-color: #fa9572; }
+    .btn-primary-c { background: #e06e48; border-color: #e06e48; }
+    .btn-primary-d { background: #c76240; border-color: #c76240; }
+    .btn-primary-a:hover, .btn-primary-b:hover, .btn-primary-c:hover, .btn-primary-d:hover {
+      color: #fff; background: var(--coral-dark); border-color: var(--coral-dark);
+    }
+    .btn-green { background: var(--green); color: #fff; border: 1px solid var(--green); }
+    .btn-green:hover { color: #fff; background: var(--green-dark); border-color: var(--green-dark); }
+    .btn-blue { background: var(--blue); color: #fff; border: 1px solid var(--blue); }
+    .btn-red { background: var(--red); color: #fff; border: 1px solid var(--red); }
+    .btn-outline-muted { background: #fff; border: 1px solid #cdd4cf; color: #56625a; }
+    .btn-outline-muted:hover { background: #f2f5f3; }
+    .blink_me { animation: blinker 3s linear infinite; }
+    @keyframes blinker { 50% { opacity: .38; } }
+    .status-list { list-style: none; margin: 0; padding: 0; }
+    .status-list li {
+      min-height: 34px; padding: 8px 9px; display: flex; align-items: center;
+      gap: 8px; border: 1px solid #e0e4e1; border-top: 0; background: #fff;
+    }
+    .status-list li:first-child { border-top: 1px solid #e0e4e1; }
+    .status-square { width: 9px; height: 9px; display: inline-block; background: #aeb7b1; }
+    .status-square.ready { background: #27b86e; }
+    .status-square.qr { background: #4b9be0; }
+    .status-square.warn { background: #efc84a; }
+    .status-square.bad { background: #df5151; }
+    .side-metric { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid #edf0ed; }
+    .side-metric:last-child { border-bottom: 0; }
+    .side-metric span { color: var(--muted); }
+    .side-metric strong { text-align: right; overflow-wrap: anywhere; }
+    .nav-list { display: grid; gap: 2px; }
+    .nav-list a {
+      display: flex; align-items: center; gap: 9px; padding: 9px 10px;
+      background: #fff4ef; color: #49372f; text-decoration: none;
+      border-left: 3px solid var(--coral);
+    }
+    .nav-list a:hover { background: #ffe6dc; color: #292f2b; }
+    .nav-list i { color: #222; }
+    .main-heading {
+      margin: 0 0 12px; text-align: center;
+      font-size: clamp(18px, 2vw, 24px); font-weight: 500;
+    }
+    .main-welcome { text-align: right; font-size: 11px; color: var(--muted); margin-bottom: 14px; }
+    .metric-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; }
+    .metric-card {
+      min-height: 88px; padding: 12px;
+      border: 1px solid #dfe5e1; background: #fff;
+    }
+    .metric-label { font-size: 10px; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+    .metric-value { font-size: clamp(17px, 2vw, 22px); font-weight: 700; margin-top: 8px; overflow-wrap: anywhere; }
+    .metric-note { font-size: 10px; color: var(--muted); margin-top: 4px; }
+    .state-dot { width: 9px; height: 9px; display: inline-block; border-radius: 50%; background: #b3bbb5; margin-right: 6px; }
+    .state-dot.ready { background: #25b66e; }
+    .state-dot.bad { background: #df5151; }
+    .tabs { display: flex; gap: 0; border-bottom: 1px solid #e4e8e5; margin: 20px 0 14px; }
+    .tab-button {
+      min-width: 220px; border: 0; color: #fff; padding: 9px 14px;
+      background: var(--blue); font-weight: 700; font-size: 11px;
+    }
+    .tab-button + .tab-button { margin-left: 3px; background: var(--red); }
+    .tab-button[aria-selected="true"] { filter: brightness(.92); box-shadow: inset 0 -3px 0 #183d5b; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .panel-section { margin-bottom: 18px; }
+    .panel-content { padding: 14px; border: 1px solid #dfe4e0; border-top: 0; background: #fff; }
+    .qr-layout { display: grid; grid-template-columns: minmax(240px, 1fr) minmax(220px, .85fr); gap: 16px; }
+    .qr-frame {
+      min-height: 300px; display: grid; place-items: center; padding: 16px;
+      border: 1px solid #d7ddd9; background: #fafcfb;
+    }
+    .qr-frame img { width: min(260px, 100%); height: auto; padding: 8px; background: #fff; border: 1px solid #e1e6e2; }
+    .qr-placeholder { max-width: 270px; text-align: center; color: #8a938d; line-height: 1.7; }
+    .qr-placeholder i { display: block; font-size: 54px; color: #a9b6ad; margin-bottom: 8px; }
+    .action-stack { display: grid; gap: 9px; align-content: start; }
+    .action-box { border: 1px solid #e0e5e1; padding: 13px; }
+    .action-box h3 { font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+    .help-text { color: var(--muted); line-height: 1.55; font-size: 11px; }
+    .diagnostic-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
+    .diagnostic-item { background: #f8faf8; border: 1px solid #e4e9e5; padding: 10px; min-height: 65px; }
+    .diagnostic-item span { display: block; font-size: 10px; color: var(--muted); margin-bottom: 6px; }
+    .diagnostic-item strong { overflow-wrap: anywhere; }
+    .error-box { margin-top: 10px; padding: 10px; background: #fff5f4; border: 1px solid #f2d6d2; color: #a43f39; min-height: 38px; overflow-wrap: anywhere; }
+    .code-box {
+      padding: 13px; background: #f2f4f2; border: 1px solid #d7ddd8;
+      color: #364239; white-space: pre-wrap; overflow-wrap: anywhere;
+      font: 12px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+    .info-note { padding: 11px; background: #fff8e7; border: 1px solid #f2e4b8; color: #6e5a20; line-height: 1.6; }
+    .footer {
+      display: flex; justify-content: space-between; gap: 12px;
+      background: var(--green); color: #fff; padding: 9px 15px;
+      font-size: 10px; margin-top: 18px;
+    }
+    .login-area { min-height: 65vh; display: grid; place-items: center; padding: 28px 12px; }
+    .login-card { width: min(440px, 100%); border: 1px solid #dfe5e1; background: #fff; }
+    .login-card-head { padding: 14px 18px; color: #fff; background: var(--green); font-weight: 700; }
+    .login-card-body { padding: 22px; }
+    .login-kicker { color: var(--green-dark); font-weight: 700; letter-spacing: .09em; font-size: 10px; }
+    .login-title { font-size: 23px; font-weight: 700; margin: 7px 0 4px; }
+    .login-desc { color: var(--muted); margin-bottom: 18px; }
+    .login-error { min-height: 19px; color: #c74e4e; font-size: 11px; margin-top: 10px; }
+    .hidden { display: none !important; }
+    .side-logout {
+      display: block; width: 100%; margin-top: 10px; background: var(--red);
+      border: 0; color: #fff; padding: 9px 12px; text-align: left;
+    }
+    @media (max-width: 980px) {
+      .topbar { grid-template-columns: 1fr auto; }
+      .page-title { grid-column: 1 / -1; grid-row: 2; text-align: left; }
+      .welcome { grid-column: 2; grid-row: 1; }
+      .workspace { grid-template-columns: 245px minmax(0,1fr); gap: 15px; }
+      .metric-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .qr-layout { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 700px) {
+      .app-shell { width: 100%; border: 0; }
+      .topbar { padding: 12px 14px; grid-template-columns: 1fr; gap: 8px; }
+      .page-title { grid-row: auto; grid-column: auto; }
+      .welcome { grid-row: auto; grid-column: auto; text-align: left; }
+      .content-wrap { padding: 15px 12px; }
+      .workspace { grid-template-columns: 1fr; }
+      .sidebar { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+      .sidebar-block { margin-bottom: 0; }
+      .sidebar-block:first-child, .sidebar-block:last-child { grid-column: 1 / -1; }
+      .main-heading { text-align: left; }
+      .tabs { overflow-x: auto; }
+      .tab-button { min-width: 180px; }
+      .diagnostic-grid { grid-template-columns: 1fr; }
+      .footer { flex-direction: column; }
+    }
+    @media (max-width: 430px) {
+      .sidebar { grid-template-columns: 1fr; }
+      .sidebar-block:first-child, .sidebar-block:last-child { grid-column: auto; }
+      .metric-grid { grid-template-columns: 1fr 1fr; gap: 7px; }
+      .metric-card { padding: 9px; }
+      .metric-value { font-size: 17px; }
+      .panel-content { padding: 9px; }
+      .qr-frame { min-height: 250px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="corner-ribbon">RSUIK · LAB</div>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark"><i class="bi bi-whatsapp"></i></div>
+        <div>
+          <div class="brand-name">RSUIK · WhatsApp Gateway</div>
+          <div class="brand-sub">Laboratorium · Control Center</div>
+        </div>
+      </div>
+      <div class="page-title">Pengelolaan Gateway WhatsApp Laboratorium</div>
+      <div class="welcome">Admin Console · <strong id="welcomeUser">Administrator</strong></div>
+    </header>
+
+    <main class="content-wrap">
+      <section id="loginArea" class="login-area">
+        <div class="login-card">
+          <div class="login-card-head"><i class="bi bi-shield-lock me-2"></i> AUTENTIKASI ADMINISTRATOR</div>
+          <div class="login-card-body">
+            <div class="login-kicker">RSUIK · LABORATORIUM</div>
+            <h1 class="login-title">Masuk ke Gateway</h1>
+            <p class="login-desc">Kelola perangkat WhatsApp, QR pairing, dan koneksi gateway laboratorium.</p>
+            <form id="loginForm">
+              <label class="field-label" for="username">Username</label>
+              <input class="form-control mb-3" id="username" name="username" value="admin" autocomplete="username" required>
+              <label class="field-label" for="password">Password / Token</label>
+              <input class="form-control" id="password" name="password" type="password" autocomplete="current-password" required>
+              <button type="submit" id="loginButton" class="btn btn-green w-100 mt-3"><i class="bi bi-box-arrow-in-right me-1"></i> Masuk</button>
+              <div id="loginError" class="login-error" role="alert"></div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <section id="dashboardArea" class="hidden">
+        <div class="workspace">
+          <aside class="sidebar">
+            <section class="sidebar-block">
+              <div class="section-bar">UNIT / GATEWAY</div>
+              <div class="section-body">
+                <label class="field-label">Unit aktif</label>
+                <div class="form-control d-flex align-items-center justify-content-between mb-2">
+                  <span><i class="bi bi-hospital me-2 text-success"></i>Laboratorium RSUIK</span>
+                  <i class="bi bi-chevron-down text-muted"></i>
+                </div>
+                <div class="side-metric"><span>Alamat server</span><strong id="serverAddress">-</strong></div>
+                <div class="side-metric"><span>Port gateway</span><strong>9001</strong></div>
+                <button id="refreshSide" class="btn btn-primary-a mt-2 w-100"><i class="bi bi-arrow-clockwise me-1"></i> Refresh Status</button>
+              </div>
+            </section>
+
+            <section class="sidebar-block">
+              <div class="section-bar">STATUS KONEKSI</div>
+              <ul class="status-list">
+                <li><span class="status-square ready"></span> READY — Siap mengirim</li>
+                <li><span class="status-square qr"></span> QR — Menunggu pairing</li>
+                <li><span class="status-square warn"></span> STARTING — Inisialisasi</li>
+                <li><span class="status-square bad"></span> ERROR / DISCONNECTED</li>
+              </ul>
+              <div class="section-body">
+                <div class="side-metric"><span>Status aktual</span><strong id="sideState">Memeriksa...</strong></div>
+                <div class="side-metric"><span>Health check</span><strong id="sideHealth">-</strong></div>
+              </div>
+            </section>
+
+            <section class="sidebar-block">
+              <div class="section-bar">AKUN WHATSAPP</div>
+              <div class="section-body">
+                <div class="side-metric"><span>Nomor</span><strong id="sideNumber">Belum terhubung</strong></div>
+                <div class="side-metric"><span>Nama akun</span><strong id="sideName">-</strong></div>
+                <div class="side-metric"><span>Platform</span><strong id="sidePlatform">-</strong></div>
+              </div>
+            </section>
+
+            <section class="sidebar-block">
+              <div class="section-bar">MENU GATEWAY</div>
+              <nav class="nav-list">
+                <a href="#gatewayData"><i class="bi bi-speedometer2"></i> Ringkasan Gateway</a>
+                <a href="#pairingSection"><i class="bi bi-qr-code"></i> QR Pairing</a>
+                <a href="#diagnosticSection"><i class="bi bi-clipboard2-pulse"></i> Diagnostik</a>
+                <a href="#integrationSection"><i class="bi bi-code-slash"></i> Integrasi Laboratorium</a>
+              </nav>
+              <button id="adminLogoutSide" class="side-logout"><i class="bi bi-box-arrow-left me-2"></i> Keluar dari Dashboard</button>
+            </section>
+          </aside>
+
+          <div class="main-panel">
+            <h1 class="main-heading">Dashboard WhatsApp Gateway</h1>
+            <div class="main-welcome">Welcome: <strong id="welcomeAccount">Administrator</strong></div>
+
+            <section id="gatewayData" class="panel-section">
+              <div class="section-bar">DATA GATEWAY</div>
+              <div class="panel-content">
+                <div class="metric-grid">
+                  <div class="metric-card">
+                    <div class="metric-label">Status WhatsApp</div>
+                    <div class="metric-value"><span id="stateDot" class="state-dot"></span><span id="stateValue">STARTING</span></div>
+                    <div class="metric-note" id="stateHint">Memeriksa koneksi WhatsApp</div>
+                  </div>
+                  <div class="metric-card">
+                    <div class="metric-label">Nomor Akun</div>
+                    <div class="metric-value" id="accountNumber">-</div>
+                    <div class="metric-note" id="accountName">Belum terhubung</div>
+                  </div>
+                  <div class="metric-card">
+                    <div class="metric-label">Gateway API</div>
+                    <div class="metric-value">PORT 9001</div>
+                    <div class="metric-note">POST /send · GET /health</div>
+                  </div>
+                  <div class="metric-card">
+                    <div class="metric-label">Health Check</div>
+                    <div class="metric-value" id="healthValue">WAIT</div>
+                    <div class="metric-note">Kesiapan client WhatsApp</div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <div class="tabs" role="tablist" aria-label="Menu dashboard">
+              <button class="tab-button" id="tabPairing" role="tab" aria-selected="true" aria-controls="panelPairing">WhatsApp Gateway & Pairing</button>
+              <button class="tab-button" id="tabDiagnostic" role="tab" aria-selected="false" aria-controls="panelDiagnostic">Diagnostik & Integrasi</button>
+            </div>
+
+            <section id="panelPairing" class="tab-panel active" role="tabpanel" aria-labelledby="tabPairing">
+              <section id="pairingSection" class="panel-section">
+                <div class="section-bar">A. QR PAIRING WHATSAPP</div>
+                <div class="panel-content">
+                  <div class="qr-layout">
+                    <div>
+                      <div class="qr-frame">
+                        <div id="qrPlaceholder" class="qr-placeholder">
+                          <i class="bi bi-qr-code"></i>
+                          QR belum tersedia. Klik tombol <strong>Buat QR Baru</strong> ketika WhatsApp belum terhubung.
+                        </div>
+                        <img id="qrImage" class="hidden" alt="QR pairing WhatsApp">
+                      </div>
+                      <p class="help-text mt-2 mb-0">Buka WhatsApp di ponsel → Perangkat tertaut → Tautkan perangkat, kemudian scan QR yang tampil di atas.</p>
+                    </div>
+                    <div class="action-stack">
+                      <div class="action-box">
+                        <h3><i class="bi bi-qr-code-scan text-success me-1"></i> Status Pairing</h3>
+                        <div class="side-metric"><span>Status QR</span><strong id="qrStatus">Menunggu</strong></div>
+                        <div class="side-metric"><span>QR terakhir dibuat</span><strong id="lastQrShort">-</strong></div>
+                        <button id="getQr" class="btn btn-outline-muted w-100 mt-2"><i class="bi bi-eye me-1"></i> Ambil QR</button>
+                        <button id="newQr" class="btn btn-primary-a w-100 mt-2"><i class="bi bi-arrow-repeat me-1"></i> Buat QR Baru</button>
+                      </div>
+                      <div class="action-box">
+                        <h3><i class="bi bi-info-circle text-success me-1"></i> Petunjuk</h3>
+                        <p class="help-text mb-0">QR hanya dapat diambil oleh administrator yang sudah login. Setelah pemindaian berhasil, status WhatsApp akan berubah menjadi READY.</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <section class="panel-section">
+                <div class="section-bar">B. MANAJEMEN KONEKSI</div>
+                <div class="panel-content">
+                  <div class="row g-3">
+                    <div class="col-md-6">
+                      <div class="action-box h-100">
+                        <h3><i class="bi bi-arrow-repeat text-success me-1"></i> Restart Koneksi</h3>
+                        <p class="help-text">Inisialisasi ulang client WhatsApp tanpa menghapus sesi perangkat yang tersimpan.</p>
+                        <button id="restart" class="btn btn-green w-100"><i class="bi bi-arrow-clockwise me-1"></i> Restart WhatsApp</button>
+                      </div>
+                    </div>
+                    <div class="col-md-6">
+                      <div class="action-box h-100">
+                        <h3><i class="bi bi-phone-flip text-danger me-1"></i> Logout & Ganti Nomor</h3>
+                        <p class="help-text">Menghapus sesi akun WhatsApp saat ini. Setelah itu, administrator harus scan QR dengan nomor pengganti.</p>
+                        <button id="switch" class="btn btn-primary-c w-100"><i class="bi bi-box-arrow-right me-1"></i> Logout & Ganti Nomor</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            </section>
+
+            <section id="panelDiagnostic" class="tab-panel" role="tabpanel" aria-labelledby="tabDiagnostic">
+              <section id="diagnosticSection" class="panel-section">
+                <div class="section-bar">C. DIAGNOSTIK GATEWAY</div>
+                <div class="panel-content">
+                  <div class="diagnostic-grid">
+                    <div class="diagnostic-item"><span>QR TERAKHIR</span><strong id="lastQr">-</strong></div>
+                    <div class="diagnostic-item"><span>TERHUBUNG SEJAK</span><strong id="connectedAt">-</strong></div>
+                    <div class="diagnostic-item"><span>ALASAN DISCONNECT</span><strong id="disconnectReason">-</strong></div>
+                  </div>
+                  <div class="error-box"><strong>Error terakhir:</strong> <span id="lastError">Tidak ada</span></div>
+                  <button id="refreshDiagnostic" class="btn btn-outline-muted mt-3"><i class="bi bi-arrow-clockwise me-1"></i> Perbarui Diagnostik</button>
+                </div>
+              </section>
+
+              <section id="integrationSection" class="panel-section">
+                <div class="section-bar">D. INTEGRASI LABORATORIUM</div>
+                <div class="panel-content">
+                  <div class="side-metric"><span>Endpoint pengiriman</span><strong id="sendEndpoint">-</strong></div>
+                  <div class="side-metric"><span>Metode</span><strong>POST · application/json</strong></div>
+                  <div class="side-metric"><span>Payload</span><strong>numbers, message</strong></div>
+                  <div class="code-box mt-3" id="payloadExample">{
+  "numbers": "081234567890",
+  "message": "1234567Pesan pengantar hasil laboratorium"
+}</div>
+                  <div class="d-flex flex-wrap gap-2 mt-3">
+                    <button id="copyEndpoint" class="btn btn-primary-a"><i class="bi bi-clipboard me-1"></i> Salin Endpoint</button>
+                    <button id="copyPayload" class="btn btn-outline-muted"><i class="bi bi-clipboard-check me-1"></i> Salin Contoh Payload</button>
+                  </div>
+                  <div class="info-note mt-3">Tujuh karakter pertama pada field <strong>message</strong> digunakan sebagai nomor registrasi untuk mengambil PDF. Sisa teks menjadi caption dokumen. Pastikan nomor registrasi dan file PDF tersedia di server dokumen internal.</div>
+                </div>
+              </section>
+            </section>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>Copyright © 2026 · Tim IT RSU Islam Klaten</span>
+      <span>WhatsApp LAB Gateway · Node.js · Port 9001</span>
+    </footer>
+  </div>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script>
+    jQuery(function ($) {
+      var refreshTimer = null;
+      var qrLoaded = false;
+      var endpoint = window.location.protocol + '//' + window.location.host + '/send';
+
+      $('#serverAddress').text(window.location.hostname || '-');
+      $('#sendEndpoint').text(endpoint);
+
+      function api(options) {
+        return $.ajax($.extend({
+          cache: false,
+          dataType: 'json'
+        }, options));
+      }
+
+      function formatDate(value) {
+        if (!value) return '-';
+        var parsed = new Date(value);
+        return isNaN(parsed.getTime()) ? String(value) : parsed.toLocaleString('id-ID');
+      }
+
+      function showLogin(message) {
+        if (refreshTimer) {
+          clearInterval(refreshTimer);
+          refreshTimer = null;
+        }
+        $('#dashboardArea').addClass('hidden');
+        $('#loginArea').removeClass('hidden');
+        $('#loginError').text(message || '');
+      }
+
+      function showDashboard() {
+        $('#loginArea').addClass('hidden');
+        $('#dashboardArea').removeClass('hidden');
+        refreshStatus();
+        if (refreshTimer) clearInterval(refreshTimer);
+        refreshTimer = setInterval(refreshStatus, 5000);
+      }
+
+      function setQrEmpty(message) {
+        qrLoaded = false;
+        $('#qrImage').addClass('hidden').attr('src', '');
+        $('#qrPlaceholder').removeClass('hidden').html('<i class="bi bi-qr-code"></i>' + (message || 'QR belum tersedia. Klik Buat QR Baru.'));
+      }
+
+      function loadQr(showError) {
+        return api({ url: '/admin/api/qr', type: 'GET' })
+          .done(function (data) {
+            if (data && data.qr) {
+              $('#qrImage').attr('src', data.qr).removeClass('hidden');
+              $('#qrPlaceholder').addClass('hidden');
+              qrLoaded = true;
+            }
+          })
+          .fail(function (xhr) {
+            if (xhr.status === 401) return showLogin('Sesi admin berakhir. Silakan login kembali.');
+            if (showError && window.Swal) {
+              Swal.fire('QR belum tersedia', (xhr.responseJSON && xhr.responseJSON.message) || 'Tunggu proses pairing atau buat QR baru.', 'info');
+            } else if (!qrLoaded) {
+              setQrEmpty('QR belum tersedia. Klik Buat QR Baru ketika WhatsApp belum terhubung.');
+            }
+          });
+      }
+
+      function refreshStatus() {
+        return api({ url: '/admin/api/status', type: 'GET' })
+          .done(function (data) {
+            var state = data.state || 'UNKNOWN';
+            var ready = Boolean(data.ready);
+            var account = data.account || {};
+
+            $('#stateValue, #sideState').text(state);
+            $('#stateDot').toggleClass('ready', ready).toggleClass('bad', !ready && ['ERROR', 'AUTH_FAILURE', 'DISCONNECTED'].indexOf(state) >= 0);
+            $('#stateHint').text(ready ? 'WhatsApp siap mengirim dokumen.' : (data.qrAvailable ? 'QR tersedia untuk dipindai.' : 'Menunggu koneksi WhatsApp.'));
+            $('#healthValue, #sideHealth').text(ready ? 'READY' : 'BELUM READY');
+            $('#qrStatus').text(data.qrAvailable ? 'QR tersedia' : (ready ? 'WhatsApp terhubung' : state));
+            $('#accountNumber, #sideNumber').text(account.number ? '+' + account.number : 'Belum terhubung');
+            $('#accountName, #sideName').text(account.name || 'Belum terhubung');
+            $('#sidePlatform').text(account.platform || '-');
+            $('#lastQr, #lastQrShort').text(formatDate(data.lastQrAt));
+            $('#connectedAt').text(formatDate(data.connectedAt));
+            $('#disconnectReason').text(data.lastDisconnectReason || '-');
+            $('#lastError').text(data.error || 'Tidak ada');
+            $('#welcomeAccount').text(account.name || 'Administrator');
+            $('#welcomeUser').text('Administrator');
+
+            if (data.qrAvailable) {
+              if (!qrLoaded) loadQr(false);
+            } else if (ready) {
+              setQrEmpty('WhatsApp sudah terhubung dan siap digunakan.');
+            } else if (qrLoaded) {
+              setQrEmpty('QR tidak lagi tersedia. Periksa status pairing.');
+            }
+          })
+          .fail(function (xhr) {
+            if (xhr.status === 401) showLogin('Sesi admin berakhir. Silakan login kembali.');
+          });
+      }
+
+      function confirmAction(title, text, url, body) {
+        if (!window.Swal) {
+          if (!window.confirm(title + '\n' + text)) return;
+          api({ url: url, type: 'POST', contentType: 'application/json', data: JSON.stringify(body || {}) })
+            .done(function (data) { window.alert(data.message || 'Perintah diterima.'); refreshStatus(); })
+            .fail(function (xhr) { window.alert((xhr.responseJSON && xhr.responseJSON.message) || 'Permintaan gagal.'); });
+          return;
+        }
+
+        Swal.fire({
+          title: title,
+          text: text,
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonText: 'Lanjutkan',
+          cancelButtonText: 'Batal',
+          confirmButtonColor: '#369d6d'
+        }).then(function (result) {
+          if (!result.isConfirmed) return;
+          api({
+            url: url,
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(body || {})
+          }).done(function (data) {
+            Swal.fire('Perintah diterima', data.message || 'Operasi berhasil diminta.', 'success');
+            setTimeout(refreshStatus, 1000);
+          }).fail(function (xhr) {
+            Swal.fire('Gagal', (xhr.responseJSON && xhr.responseJSON.message) || 'Permintaan gagal.', 'error');
+          });
+        });
+      }
+
+      function logoutAdmin() {
+        api({ url: '/admin/logout', type: 'POST' }).always(function () {
+          showLogin('Anda sudah keluar dari dashboard.');
+        });
+      }
+
+      $('#loginForm').on('submit', function (event) {
+        event.preventDefault();
+        var $button = $('#loginButton');
+        $button.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span> Memeriksa...');
+        api({
+          url: '/admin/login',
+          type: 'POST',
+          contentType: 'application/json',
+          data: JSON.stringify({
+            username: $('#username').val(),
+            password: $('#password').val()
+          })
+        }).done(function () {
+          $('#password').val('');
+          showDashboard();
+        }).fail(function (xhr) {
+          $('#loginError').text((xhr.responseJSON && xhr.responseJSON.message) || 'Login gagal. Periksa username dan password.');
+        }).always(function () {
+          $button.prop('disabled', false).html('<i class="bi bi-box-arrow-in-right me-1"></i> Masuk');
+        });
+      });
+
+      $('#tabPairing').on('click', function () {
+        $('#tabPairing').attr('aria-selected', 'true');
+        $('#tabDiagnostic').attr('aria-selected', 'false');
+        $('#panelPairing').addClass('active');
+        $('#panelDiagnostic').removeClass('active');
+      });
+
+      $('#tabDiagnostic').on('click', function () {
+        $('#tabPairing').attr('aria-selected', 'false');
+        $('#tabDiagnostic').attr('aria-selected', 'true');
+        $('#panelPairing').removeClass('active');
+        $('#panelDiagnostic').addClass('active');
+      });
+
+      $('#refreshSide, #refreshDiagnostic').on('click', refreshStatus);
+      $('#getQr').on('click', function () { loadQr(true); });
+      $('#newQr').on('click', function () {
+        confirmAction('Buat QR baru?', 'Client WhatsApp akan diinisialisasi ulang untuk proses pairing.', '/admin/api/qr', {});
+      });
+      $('#restart').on('click', function () {
+        confirmAction('Restart koneksi WhatsApp?', 'Sesi perangkat yang tersimpan tidak akan sengaja dihapus.', '/admin/api/restart', {});
+      });
+
+      $('#switch').on('click', function () {
+        if (!window.Swal) {
+          var confirmation = window.prompt('Ketik LOGOUT untuk menghapus sesi dan mengganti nomor WhatsApp:');
+          if (confirmation !== 'LOGOUT') return;
+          confirmAction('Logout akun WhatsApp', 'Sesi akun aktif akan dihapus.', '/admin/api/logout-account', { confirm: 'LOGOUT' });
+          return;
+        }
+        Swal.fire({
+          title: 'Logout & Ganti Nomor?',
+          html: 'Sesi akun WhatsApp yang sekarang akan dihapus. Ketik <strong>LOGOUT</strong> untuk melanjutkan.',
+          input: 'text',
+          inputPlaceholder: 'LOGOUT',
+          icon: 'warning',
+          showCancelButton: true,
+          confirmButtonText: 'Logout & Ganti Nomor',
+          cancelButtonText: 'Batal',
+          confirmButtonColor: '#c76240',
+          preConfirm: function (value) {
+            if (value !== 'LOGOUT') {
+              Swal.showValidationMessage('Ketik LOGOUT dengan tepat.');
+              return false;
+            }
+            return value;
+          }
+        }).then(function (result) {
+          if (!result.isConfirmed) return;
+          api({
+            url: '/admin/api/logout-account',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ confirm: result.value })
+          }).done(function (data) {
+            Swal.fire('Sesi dilepas', data.message || 'Silakan scan QR akun pengganti.', 'success');
+            qrLoaded = false;
+            setTimeout(refreshStatus, 1000);
+          }).fail(function (xhr) {
+            Swal.fire('Gagal', (xhr.responseJSON && xhr.responseJSON.message) || 'Logout akun gagal.', 'error');
+          });
+        });
+      });
+
+      $('#adminLogoutSide').on('click', logoutAdmin);
+
+      $('#copyEndpoint').on('click', function () {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(endpoint);
+        } else {
+          var $temp = $('<textarea>').val(endpoint).appendTo('body').trigger('select');
+          document.execCommand('copy');
+          $temp.remove();
+        }
+        if (window.Swal) Swal.fire({ toast: true, position: 'top-end', timer: 1800, showConfirmButton: false, icon: 'success', title: 'Endpoint disalin' });
+      });
+
+      $('#copyPayload').on('click', function () {
+        var payload = $('#payloadExample').text();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(payload);
+        } else {
+          var $temp = $('<textarea>').val(payload).appendTo('body').trigger('select');
+          document.execCommand('copy');
+          $temp.remove();
+        }
+        if (window.Swal) Swal.fire({ toast: true, position: 'top-end', timer: 1800, showConfirmButton: false, icon: 'success', title: 'Payload disalin' });
+      });
+
+      $('#serverAddress').text(window.location.hostname || '-');
+      api({ url: '/admin/api/status', type: 'GET' })
+        .done(function () { showDashboard(); })
+        .fail(function () { showLogin('Silakan login untuk mengelola gateway.'); });
+    });
+  </script>
+</body>
+</html>
