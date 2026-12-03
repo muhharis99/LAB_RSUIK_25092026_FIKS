@@ -570,7 +570,8 @@ LAB_RSUIK_25092026_FIKS/
 └── server.js
 ```
 
-- `server.js`: Express HTTP server, dashboard admin, autentikasi admin, monitoring, dan endpoint `/send`.
+- `server.js`: Express HTTP server, route dashboard, autentikasi admin, monitoring, dan endpoint `/send`.
+- `public/admin.html`: dashboard admin responsif untuk login, pairing QR, status gateway, diagnostik, kontrol koneksi, dan contoh integrasi API. Desain mengadopsi header, sidebar dua kolom, section bar hijau, panel putih, serta aksen tombol coral dari referensi UI.
 - `sendMessage.js`: client `whatsapp-web.js`, LocalAuth, pairing QR, pengunduhan PDF, normalisasi nomor, pengiriman dokumen, dan fungsi pengelolaan koneksi.
 - `.env.example`: contoh variabel environment.
 - `tests/admin-dashboard-contract.js`: pengujian kontrak endpoint dan fitur dashboard.
