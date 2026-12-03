@@ -465,10 +465,21 @@ Default deployment:
 - User service: `rsik`.
 - Direktori aplikasi: `/home/rsik/apps/LAB_RSUIK_25092026_FIKS`.
 - Environment: `/home/rsik/apps/LAB_RSUIK_25092026_FIKS/.env`.
-- Node.js: `/usr/bin/node`.
+- User service: `rsik`.
+- Direktori aplikasi: `/home/rsik/apps/LAB_RSUIK_25092026_FIKS`.
+- Environment: `/home/rsik/apps/LAB_RSUIK_25092026_FIKS/.env`.
+- Node.js: dideteksi dari login shell user service; instalasi NVM didukung.
 - Unit file: `/etc/systemd/system/rsuik-lab-gateway.service`.
 
-Jika user atau direktori berbeda, installer dapat dikonfigurasi melalui variabel `APP_USER`, `APP_DIR`, dan `NODE_BIN`. Pastikan unit file menggunakan nilai yang sama; untuk deployment non-default, tinjau dan sesuaikan unit file sebelum mengaktifkannya.
+Installer menjalankan `command -v node` dalam login shell milik user service, memvalidasi binary Node sebagai user tersebut, lalu mengisi template unit dengan path absolut Node.js, direktori NVM, home user, group, dan direktori aplikasi. Dengan demikian, service tidak bergantung pada PATH milik root atau terminal interaktif.
+
+Jika deteksi otomatis gagal, tentukan path absolut yang diperoleh dari `command -v node` sebagai user aplikasi. Contoh untuk instalasi saat ini:
+
+```bash
+sudo env NODE_BIN=/home/rsik/.nvm/versions/node/v24.23.0/bin/node bash scripts/install-systemd.sh
+```
+
+Variabel `APP_USER`, `APP_DIR`, dan `NODE_BIN` dapat diatur untuk deployment lain. Installer tidak perlu memakai `nvm use` saat service berjalan karena unit memakai path absolut ke binary Node.js.
 
 ### Pemeriksaan dan kontrol
 
@@ -499,7 +510,7 @@ Untuk menghentikan seluruh service, gunakan `sudo systemctl stop rsuik-lab-gatew
 - File `.env` harus dapat dibaca oleh user service. Batasi permission dan aksesnya.
 - Pastikan user service dapat menulis direktori repository yang dipakai LocalAuth, terutama `.wwebjs_auth`.
 - Proses Chromium/Puppeteer berjalan sebagai user service `rsik`; jangan menjalankan service dengan root hanya untuk mengatasi masalah browser.
-- Jika Node.js tidak berada di `/usr/bin/node`, buat systemd override dan gunakan path absolut dari `command -v node`.
+- Untuk instalasi NVM, installer menggunakan path absolut Node.js yang terdeteksi dari login shell user service serta menambah direktori binary itu ke PATH service.
 - Restart otomatis hanya berlaku untuk kegagalan proses; penghentian manual melalui `systemctl stop` tidak memicu restart.
 
 
