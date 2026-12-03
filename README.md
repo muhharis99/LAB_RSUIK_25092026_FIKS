@@ -287,6 +287,10 @@ Fungsi dashboard:
 
 Sesi admin disimpan di memori proses dan memiliki masa berlaku 8 jam. Restart proses menghapus sesi admin sehingga admin harus login kembali. Sesi perangkat WhatsApp disimpan terpisah melalui LocalAuth.
 
+### Konfirmasi logout dashboard
+
+Tombol **Keluar** menampilkan dialog konfirmasi SweetAlert2 terlebih dahulu. Pilihan **Tidak** membatalkan logout dan mempertahankan sesi dashboard. Pilihan **Ya** menjalankan `POST /admin/logout`, menghapus sesi admin di server, lalu mengembalikan tampilan ke halaman login awal dan mereset form serta tab dashboard.
+
 ## API
 
 Base URL contoh: `http://192.168.0.18:9001`.

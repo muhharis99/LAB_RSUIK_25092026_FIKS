@@ -71,4 +71,16 @@ assert.ok(adminCss.includes('--theme-control-height: 24px'), 'Dashboard styleshe
 
 assert.ok(adminCss.includes('margin: 0 0 10px;'), 'Top gateway navigation must align with the Unit/Gateway section header.');
 
+
+assert.ok(adminScript.includes("function konfirmasiKeluarDashboard()"), 'Logout must use a dedicated confirmation function.');
+assert.ok(adminScript.includes("Apakah Anda ingin keluar dari program ?"), 'Logout confirmation title must match the supplied reference.');
+assert.ok(adminScript.includes("confirmButtonText: 'Ya'") && adminScript.includes("cancelButtonText: 'Tidak'"), 'Logout confirmation must provide Ya and Tidak choices.');
+assert.ok(adminScript.includes("icon: 'warning'") && adminScript.includes("confirmButtonColor: '#dd6b55'") && adminScript.includes("cancelButtonColor: '#a5a5a5'"), 'Logout confirmation must use the RSUIK warning and button colors.');
+assert.ok(adminScript.includes("konfirmasiKeluarDashboard();"), 'Logout button must request confirmation before ending the session.');
+assert.ok(adminScript.includes("keluarDashboard();") && adminScript.includes("if (result.isConfirmed)"), 'Logout request must only run after the confirmation is accepted.');
+assert.ok(adminScript.includes("$('#loginForm')[0].reset();") && adminScript.includes("$('#password').val('');"), 'Returning to login must reset credentials and form state.');
+assert.ok(adminScript.includes("$('#panelData').addClass('active');"), 'Returning to login must reset the next dashboard view to Data Gateway.');
+assert.ok(adminCss.includes('.app-shell.login-mode #loginArea') && adminCss.includes('.app-shell.login-mode #dashboardArea'), 'Login mode must explicitly restore its layout independently of dashboard mode.');
+assert.ok(adminCss.includes('.swal2-popup') && adminCss.includes('.swal2-styled.swal2-confirm'), 'Logout confirmation must use the application typography and theme.');
+
 console.log('Admin dashboard contracts passed.');
