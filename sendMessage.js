@@ -582,18 +582,6 @@ async function sendMessage(numbers, message) {
         var intl = normalizeNumber(number);
         console.log(`✅ Terkirim ke ${intl}`);
 
-        if (currentHistoryId) {
-          try {
-            sendHistory.selesaikanRiwayat(
-              currentHistoryId,
-              'SENT',
-              `Pengiriman PDF berhasil ke ${sendHistory.samarkanNomor(intl)}.`
-            );
-          } catch (historyError) {
-            console.error('Gagal menyimpan status terkirim:', historyError.message);
-          }
-        }
-
         results.push({
           number: intl,
           status: 1,
