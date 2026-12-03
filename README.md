@@ -1,154 +1,614 @@
-# WhatsApp Gateway — whatsapp-web.js
+# RSUIK — WhatsApp LAB Gateway
 
-Stable Node.js WhatsApp Gateway using Express and whatsapp-web.js.
+Gateway WhatsApp khusus pengiriman hasil pemeriksaan laboratorium dalam bentuk dokumen PDF. Aplikasi menggunakan **Node.js 20+, Express, dan whatsapp-web.js**, dilengkapi dashboard admin untuk memantau koneksi, melakukan pairing, restart koneksi, dan mengganti akun WhatsApp.
 
-## Requirements
+> **Port default: 9001.** Port ini dipilih agar tidak berbenturan dengan layanan lama yang sudah menggunakan port 9000. Gateway ini berjalan sebagai service Node.js, bukan halaman PHP/Apache. Buka dashboard melalui port 9001.
 
-- Node.js 20+
-- A WhatsApp account for device linking
-- Chromium/Chrome managed by Puppeteer, installed by `whatsapp-web.js`
+## Daftar Isi
 
-## Install
+- [Fitur](#fitur)
+- [Arsitektur dan alur pengiriman](#arsitektur-dan-alur-pengiriman)
+- [Persyaratan](#persyaratan)
+- [Instalasi di Ubuntu](#instalasi-di-ubuntu)
+- [Konfigurasi environment](#konfigurasi-environment)
+- [Menjalankan gateway](#menjalankan-gateway)
+- [Dashboard admin dan pairing WhatsApp](#dashboard-admin-dan-pairing-whatsapp)
+- [API](#api)
+- [Format nomor dan PDF](#format-nomor-dan-pdf)
+- [Pembaruan aplikasi](#pembaruan-aplikasi)
+- [Menjalankan sebagai service systemd](#menjalankan-sebagai-service-systemd)
+- [Troubleshooting](#troubleshooting)
+- [Struktur repository](#struktur-repository)
+- [Keamanan dan catatan operasional](#keamanan-dan-catatan-operasional)
+- [Pemeriksaan otomatis](#pemeriksaan-otomatis)
+
+## Fitur
+
+- Dashboard admin pada `/admin`, dengan autentikasi username dan password.
+- Monitoring status WhatsApp, nomor akun tertaut, nama akun, waktu pairing/koneksi, dan error terakhir.
+- Menampilkan QR pairing secara privat setelah admin login.
+- Meminta QR baru ketika WhatsApp belum siap.
+- Restart client WhatsApp tanpa sengaja menghapus sesi perangkat.
+- Logout akun dan menghapus sesi lokal untuk mengganti nomor WhatsApp.
+- Endpoint kompatibel dengan klien laboratorium lama: `POST /send`.
+- Mengunduh hasil pemeriksaan PDF dari server dokumen internal, kemudian mengirimkannya sebagai dokumen WhatsApp dengan caption.
+- Normalisasi nomor ponsel Indonesia: awalan `0` atau `8` dikonversi menjadi kode negara `62`.
+- LocalAuth menyimpan sesi agar pairing tidak perlu diulang setiap proses restart normal.
+
+## Arsitektur dan alur pengiriman
+
+```text
+Aplikasi/JavaScript Laboratorium
+        |
+        | POST http://SERVER_IP:9001/send
+        v
+Express API (server.js)
+        |
+        v
+sendMessage.js
+        |
+        +---- Unduh PDF dari server dokumen internal
+        |
+        +---- Resolve nomor penerima di WhatsApp
+        |
+        v
+whatsapp-web.js + Puppeteer
+        |
+        v
+WhatsApp penerima (dokumen PDF + caption)
+```
+
+Dashboard admin dan API gateway berjalan pada proses Node.js yang sama. Apache pada port 80 tidak menyajikan dashboard ini. Jangan membuka folder repository lewat URL seperti `http://SERVER_IP/NAMA_FOLDER`; gunakan `http://SERVER_IP:9001/admin`.
+
+## Persyaratan
+
+- Ubuntu/Linux server yang dapat mengakses jaringan WhatsApp dan server PDF internal.
+- Node.js **20 atau lebih baru** dan npm.
+- Git.
+- Akses jaringan dari klien ke port TCP 9001.
+- Akun WhatsApp yang akan ditautkan melalui Linked Devices.
+- Puppeteer/Chromium sesuai instalasi dependency.
+- Akses HTTP dari gateway menuju sumber PDF internal yang dikonfigurasi di `sendMessage.js`.
+
+Periksa versi:
 
 ```bash
-git clone https://github.com/muhharis99/lab_wa_new.git
-cd lab_wa_new
+node --version
+npm --version
+git --version
+```
+
+## Instalasi di Ubuntu
+
+### 1. Clone repository
+
+Pilih direktori aplikasi di home user, bukan direktori publik Apache:
+
+```bash
+mkdir -p ~/apps
+cd ~/apps
+git clone https://github.com/muhharis99/LAB_RSUIK_25092026_FIKS.git
+cd LAB_RSUIK_25092026_FIKS
+```
+
+Lokasi contoh untuk user `rsik`:
+
+```text
+/home/rsik/apps/LAB_RSUIK_25092026_FIKS
+```
+
+### 2. Install dependency
+
+```bash
 npm install
-cp .env.example .env
 ```
 
-Keep the existing gateway network settings in `.env`, especially `PORT=9001` and `HOST=0.0.0.0`.
+Peringatan dependency deprecated atau audit vulnerability dari npm bukan berarti instalasi otomatis gagal. Baca hasil `npm audit` dan lakukan penanganan dependency secara terencana. Hindari `npm audit fix --force` tanpa meninjau dampak breaking changes.
 
-## Run
+### 3. Buat file konfigurasi
 
 ```bash
-npm start
+cp .env.example .env
+nano .env
 ```
 
-On the first run, scan the QR code shown in the terminal from WhatsApp → Settings → Linked devices → Link a device. The LocalAuth session is persisted under `WHATSAPP_SESSION_PATH` and reused after restart.
+Isi nilai rahasia untuk dashboard. Contoh:
+
+```dotenv
+PORT=9001
+HOST=0.0.0.0
+GATEWAY_ADMIN_ENABLED=true
+GATEWAY_ADMIN_USER=admin
+GATEWAY_ADMIN_PASSWORD=GANTI_DENGAN_PASSWORD_PANJANG_DAN_UNIK
+GATEWAY_ADMIN_TOKEN=
+```
+
+Jangan memakai password contoh/placeholder untuk server operasional. Simpan file `.env` dan jangan commit ke Git.
+
+### 4. Periksa sintaks konfigurasi
+
+File `.env` dibaca melalui shell pada instruksi menjalankan di bawah; source ini bukan parser dotenv. Jika file diedit dari Windows dan memiliki CRLF, rapikan terlebih dahulu:
+
+```bash
+sed -i 's/\r$//' .env
+bash -n .env
+```
+
+Jika `bash -n .env` tidak mengeluarkan error, muat variabel:
+
+```bash
+set -a
+source ./.env
+set +a
+```
+
+Pastikan nilai penting tersedia tanpa mencetak password:
+
+```bash
+printf 'PORT=%s\nHOST=%s\nADMIN_USER=%s\n' "$PORT" "$HOST" "$GATEWAY_ADMIN_USER"
+if [ -n "$GATEWAY_ADMIN_PASSWORD" ]; then echo "ADMIN_PASSWORD terisi"; else echo "ADMIN_PASSWORD kosong"; fi
+```
+
+> Jangan menjalankan `cat .env` lalu membagikan output-nya. File tersebut memuat password.
+
+### 5. Periksa port
+
+Gateway baru menggunakan port 9001. Periksa apakah port tersedia:
+
+```bash
+sudo ss -ltnp | grep ':9001'
+```
+
+Jika tidak ada output, tidak terlihat proses yang sedang listen pada port tersebut. Jika sudah digunakan proses lain, identifikasi prosesnya dahulu dan jangan mematikannya secara sembarang.
+
+Port 9000 yang digunakan layanan lama tidak perlu dihentikan atau diubah.
+
+### 6. Jalankan pemeriksaan kode
+
+```bash
+npm run check
+```
+
+Pemeriksaan ini menjalankan `node --check` untuk `server.js` dan `sendMessage.js`, lalu pengujian kontrak dashboard.
+
+### 7. Jalankan gateway
+
+Dari direktori repository dan terminal yang sama, setelah `.env` dimuat:
+
+```bash
+node server.js
+```
+
+Biarkan proses tetap berjalan. Log awal menampilkan informasi server. Jika port digunakan, Node.js akan mengeluarkan pesan `EADDRINUSE`.
+
+## Konfigurasi environment
+
+Contoh file konfigurasi terdapat pada [`.env.example`](.env.example).
+
+| Variabel | Nilai contoh/default | Keterangan |
+|---|---|---|
+| `PORT` | `9001` | Port HTTP gateway. |
+| `HOST` | `0.0.0.0` | Bind ke seluruh interface agar dapat diakses dari LAN. |
+| `LOG_LEVEL` | `info` | Contoh level log; tidak seluruh opsi konfigurasi pada contoh dipakai oleh kode saat ini. |
+| `API_KEY` | placeholder | Ada pada contoh environment, tetapi jangan menganggapnya melindungi endpoint `/send`; autentikasi API key belum diterapkan pada route tersebut. |
+| `CORS_ORIGIN` | `*` | Asal CORS yang digunakan Express. Batasi untuk lingkungan operasional sesuai asal klien yang benar-benar diperlukan. |
+| `JSON_LIMIT` | `2mb` | Ada pada contoh; body parser di `server.js` saat ini menetapkan limit 50mb secara langsung. |
+| `WHATSAPP_SESSION_PATH` | `./tokens/session01` | Ada pada contoh; sesi LocalAuth yang digunakan kode saat ini disimpan pada direktori `.wwebjs_auth` di folder repository. |
+| `MESSAGE_DELAY_MS` | `1500` | Ada pada contoh; kode pengiriman saat ini memakai jeda internal 4000 ms antar penerima jika ada lebih dari satu nomor. |
+| `MAX_RECONNECT_DELAY_MS` | `30000` | Ada pada contoh; bukan konfigurasi aktif yang dibaca oleh `sendMessage.js` saat ini. |
+| `READY_TIMEOUT_MS` | `60000` | Ada pada contoh; waktu tunggu koneksi di kode saat ini ditetapkan 60000 ms secara langsung. |
+| `GATEWAY_ADMIN_ENABLED` | `true` | Mengaktifkan dashboard admin; nilai literal `false` menonaktifkannya. |
+| `GATEWAY_ADMIN_USER` | `admin` | Username dashboard. |
+| `GATEWAY_ADMIN_PASSWORD` | wajib diatur | Password dashboard. Jangan gunakan placeholder. |
+| `GATEWAY_ADMIN_TOKEN` | kosong | Token opsional untuk autentikasi admin/API tertentu sesuai implementasi. |
+
+**Penting:** `.env.example` juga memuat beberapa variabel kompatibilitas/rencana konfigurasi yang belum dibaca oleh kode saat ini. Nilai operasional yang benar-benar dipakai harus mengikuti `server.js` dan `sendMessage.js`, bukan asumsi dari nama variabel saja.
+
+## Menjalankan gateway
+
+Perintah standar setelah environment dimuat:
+
+```bash
+cd ~/apps/LAB_RSUIK_25092026_FIKS
+set -a
+source ./.env
+set +a
+node server.js
+```
+
+Alamat dari komputer lain pada LAN (sesuaikan IP server):
+
+- Dashboard: `http://192.168.0.18:9001/admin`
+- Root: `http://192.168.0.18:9001/` (redirect ke dashboard)
+- Health: `http://192.168.0.18:9001/health`
+- Status: `http://192.168.0.18:9001/status`
+
+Gunakan IP aktual server Anda. Contoh `192.168.0.18` adalah alamat instalasi yang digunakan dalam panduan deployment ini, bukan alamat yang ditetapkan otomatis oleh aplikasi.
+
+### Akses firewall
+
+Jika UFW aktif dan klien LAN perlu mengakses dashboard, izinkan hanya jaringan internal yang sesuai. Contoh (sesuaikan subnet):
+
+```bash
+sudo ufw status
+sudo ufw allow from 192.168.0.0/24 to any port 9001 proto tcp
+```
+
+Jangan membuka port dashboard ke internet publik tanpa reverse proxy HTTPS, pembatasan akses, dan hardening keamanan.
+
+## Dashboard admin dan pairing WhatsApp
+
+1. Pastikan proses `node server.js` berjalan.
+2. Buka `http://SERVER_IP:9001/admin` dari browser klien yang dapat menjangkau server.
+3. Login dengan `GATEWAY_ADMIN_USER` dan `GATEWAY_ADMIN_PASSWORD` dari environment proses.
+4. Dashboard menampilkan status koneksi, nomor dan nama akun bila tersedia, QR pairing, waktu QR/koneksi, dan error terakhir.
+5. Jika QR tersedia, buka WhatsApp pada ponsel: **Settings/Pengaturan → Linked devices/Perangkat tertaut → Link a device/Tautkan perangkat**, lalu scan QR.
+6. Tunggu status menjadi `READY`. Status ini menunjukkan client WhatsApp siap digunakan oleh kode gateway.
+
+Fungsi dashboard:
+
+- **Refresh:** memperbarui status.
+- **Buat QR Baru:** meminta proses pairing baru jika WhatsApp belum `READY`.
+- **Ambil QR:** mengambil QR privat yang tersedia.
+- **Restart Koneksi:** menjalankan reset/re-inisialisasi client tanpa sengaja menghapus LocalAuth.
+- **Logout & Ganti Nomor:** mengakhiri sesi akun saat ini, menghapus direktori sesi `.wwebjs_auth`, lalu memulai pairing akun baru. Tindakan ini memutus akun WhatsApp yang tertaut; lakukan hanya ketika memang ingin mengganti akun.
+- **Keluar:** mengakhiri sesi login dashboard.
+
+Sesi admin disimpan di memori proses dan memiliki masa berlaku 8 jam. Restart proses menghapus sesi admin sehingga admin harus login kembali. Sesi perangkat WhatsApp disimpan terpisah melalui LocalAuth.
 
 ## API
 
-### GET /health
+Base URL contoh: `http://192.168.0.18:9001`.
 
-Returns HTTP 200 only when WhatsApp is connected and ready; otherwise HTTP 503.
+### Endpoint monitoring
 
-### GET /status
+| Method | Path | Autentikasi | Keterangan |
+|---|---|---|---|
+| GET | `/` | Tidak ada | Redirect ke `/admin`. |
+| GET | `/health` | Tidak ada | HTTP 200 jika client WhatsApp ready; HTTP 503 jika belum ready. |
+| GET | `/status` | Tidak ada | Status runtime, QR tersedia/tidak, data akun dan informasi koneksi. |
 
-Returns the current gateway state.
+### Endpoint dashboard
 
-### GET /qr
+| Method | Path | Autentikasi | Keterangan |
+|---|---|---|---|
+| GET | `/admin` | Halaman login | Mengirim halaman dashboard. |
+| POST | `/admin/login` | Kredensial login | Membuat sesi admin dan cookie `wa_admin_session`. |
+| POST | `/admin/logout` | Sesi admin | Mengakhiri sesi admin. |
+| GET | `/admin/api/status` | Sesi admin | Status WhatsApp dan data diagnostik. |
+| GET | `/admin/api/qr` | Sesi admin | Mengambil QR pairing privat jika tersedia. |
+| POST | `/admin/api/qr` | Sesi admin | Meminta QR baru saat belum ready. |
+| POST | `/admin/api/restart` | Sesi admin | Restart koneksi WhatsApp. |
+| POST | `/admin/api/logout-account` | Sesi admin | Menghapus sesi akun tertaut setelah konfirmasi. |
 
-Returns whether a QR login is currently required. The QR is also rendered in the terminal.
+Route administrasi yang dilindungi memerlukan cookie sesi admin yang diterbitkan saat login. Login mengembalikan cookie `HttpOnly`, `SameSite=Strict`, dengan masa berlaku 8 jam.
 
-### POST /send
+Contoh body login:
 
-This endpoint is kept compatible with the existing laboratory JavaScript client. It accepts the same payload format used by the old gateway:
+```json
+{
+  "username": "admin",
+  "password": "PASSWORD_ADMIN_ANDA"
+}
+```
+
+Contoh body logout akun WhatsApp:
+
+```json
+{
+  "confirm": "LOGOUT"
+}
+```
+
+### Endpoint pengiriman hasil laboratorium
+
+`POST /send` menerima body JSON:
 
 ```json
 {
   "numbers": "081234567890",
-  "message": "1234567Assalamualaikum..."
+  "message": "1234567Assalamualaikum, hasil pemeriksaan laboratorium Anda terlampir."
 }
 ```
 
-The first 7 digits of `message` are treated as `no_reg`. The gateway then downloads the laboratory PDF from `LAB_PDF_BASE_URL` using the filename `Hasil-Pemeriksaan-Laboratorium-{no_reg}.pdf` and sends that PDF with the remaining message as the caption.
+Ketentuan:
 
-Default PDF source:
+- `numbers` wajib berisi nomor tujuan. Beberapa nomor dapat dipisahkan dengan koma.
+- `message` wajib diisi.
+- Tujuh karakter pertama pada `message` dipakai sebagai `no_reg`.
+- Sisa teks setelah tujuh karakter pertama menjadi caption dokumen.
+- Gateway mengunduh file bernama `Hasil-Pemeriksaan-Laboratorium-{no_reg}.pdf`, lalu mengirim sebagai dokumen.
+- Respons HTTP 200 menunjukkan seluruh penerima berhasil; 207 menunjukkan hasil sebagian/tidak seluruhnya sukses; 400 untuk input wajib yang kosong; 500 untuk error proses.
 
-```text
-http://192.168.0.16/serverx/assets/rme/pdf/172.16.18.18
+Contoh pemanggilan dengan cURL:
+
+```bash
+curl -i -X POST http://127.0.0.1:9001/send \
+  -H 'Content-Type: application/json' \
+  --data '{
+    "numbers": "081234567890",
+    "message": "1234567Assalamualaikum, hasil pemeriksaan Anda terlampir."
+  }'
 ```
 
-The laboratory JavaScript can therefore continue calling:
-
-```text
-http://192.168.0.93:9001/send
-```
-
-without opening `wa.me` when the gateway is ready and the PDF is available.
-
-### POST /send-message
-
-Headers:
-
-```http
-X-API-KEY: your-secret
-Content-Type: application/json
-```
-
-Body:
+Contoh beberapa nomor:
 
 ```json
 {
-  "phone": "081234567890",
-  "message": "Test pesan"
+  "numbers": "081234567890, 082233445566",
+  "message": "1234567Hasil pemeriksaan laboratorium terlampir."
 }
 ```
 
-Supported phone formats include `081234567890`, `6281234567890`, and `+6281234567890`.
+**Catatan autentikasi:** pada kode saat ini, route `POST /send` belum menggunakan middleware API key. Variabel `API_KEY` pada `.env.example` tidak boleh dianggap sebagai proteksi aktif untuk endpoint ini. Batasi akses jaringan ke endpoint tersebut sampai autentikasi dan pembatasan akses diterapkan.
 
-### POST /send-bulk
+### Endpoint yang tidak tersedia pada implementasi saat ini
 
-```json
-{
-  "numbers": ["081234567890", "62812345678901"],
-  "message": "Test pesan",
-  "delayMs": 1500
-}
-```
+Dokumentasi lama pernah menyebut `GET /qr`, `POST /send-message`, `POST /send-bulk`, dan `POST /logout`. Route tersebut tidak terdaftar dalam `server.js` yang ada di branch `main` saat dokumentasi ini diperbarui. Gunakan endpoint yang tercantum pada tabel di atas.
 
-### POST /logout
+## Format nomor dan PDF
 
-Logs out the currently connected WhatsApp account, clears the LocalAuth session, and requires a new QR/login afterwards.
+### Normalisasi nomor
 
-## Architecture
+Kode normalisasi saat ini:
+
+- Nomor dengan awalan `0`: awalan diganti menjadi `62`.
+- Nomor dengan awalan `8`: ditambah awalan `62`.
+- Nomor dengan awalan `62`: dipertahankan.
+- Karakter selain angka dihapus sebelum normalisasi.
+
+Contoh:
+
+| Input | Hasil |
+|---|---|
+| `081234567890` | `6281234567890` |
+| `81234567890` | `6281234567890` |
+| `6281234567890` | `6281234567890` |
+| `+6281234567890` | `6281234567890` |
+
+Setelah normalisasi, client menggunakan resolusi nomor WhatsApp untuk mendapatkan ID penerima sebelum mengirim dokumen.
+
+### Sumber file PDF
+
+Saat ini URL dasar PDF ditetapkan langsung pada `sendMessage.js`:
 
 ```text
-Existing Lab JavaScript
-        ↓
-POST http://192.168.0.93:9001/send
-        ↓
-Express API
-        ↓
-WhatsAppManager
-        ↓
-Single whatsapp-web.js Client
-        ↓
-WhatsApp Web
+http://192.168.0.16/serverx/assets/rme/pdf/172.16.18.18/Hasil-Pemeriksaan-Laboratorium-
 ```
 
-Connection state is centralized. Only one client instance is maintained at a time, reconnect uses bounded exponential backoff, and messages are rejected until the `ready` event has established an operational client.
+Gateway menambahkan `{no_reg}.pdf` pada bagian akhir URL tersebut. Contohnya:
 
-## Environment
-
-See `.env.example`. Do not commit `.env`, session directories, `node_modules`, or logs.
-
-
-## Admin dashboard — WhatsApp LAB
-
-Dashboard control tersedia pada `/admin` di port gateway saat ini (default 9001). Halaman ini menyediakan status koneksi, nomor akun, QR pairing, restart, logout/ganti akun, dan health diagnostics.
-
-Atur password admin yang kuat pada file `.env` sebelum membuka dashboard di jaringan:
-
-```env
-GATEWAY_ADMIN_ENABLED=true
-GATEWAY_ADMIN_USER=admin
-GATEWAY_ADMIN_PASSWORD=GANTI_DENGAN_PASSWORD_ACAK_YANG_KUAT
+```text
+Hasil-Pemeriksaan-Laboratorium-1234567.pdf
 ```
 
-Jangan gunakan nilai placeholder dari `.env.example` sebagai password produksi.
+Persyaratan operasional:
 
-Endpoint administrasi (semua API selain login memerlukan sesi admin):
+- Server gateway harus dapat mengakses alamat sumber PDF.
+- File harus tersedia dan dapat diunduh oleh user/proses Node.js.
+- Timeout pengunduhan saat ini 30 detik.
+- Ukuran PDF maksimal 16 MB.
+- Respons yang tidak diawali signature `%PDF` dicatat sebagai peringatan pada log (tidak otomatis ditolak oleh pemeriksaan signature tersebut).
 
-- `GET /admin` — dashboard
-- `POST /admin/login` — login
-- `GET /admin/api/status` — status koneksi dan akun
-- `GET /admin/api/qr` — QR privat
-- `POST /admin/api/qr` — meminta QR baru ketika belum terhubung
-- `POST /admin/api/restart` — restart client tanpa menghapus sesi
-- `POST /admin/api/logout-account` — logout dan hapus sesi lama; body wajib `{"confirm":"LOGOUT"}`
+Jika alamat server atau struktur direktori PDF berubah, sesuaikan konstanta `PDF_URL_BASE` di `sendMessage.js`, lakukan review, pengujian, dan deployment kembali.
 
-Endpoint LAB yang sudah digunakan tetap dipertahankan: `POST /send`, body `{numbers,message}`, dan port 9001. Halaman root `/` diarahkan ke dashboard agar QR tidak tampil secara publik.
+## Pembaruan aplikasi
 
-Pergantian nomor mengakhiri sesi WhatsApp yang tertaut saat ini. Setelah logout, pindai QR yang baru menggunakan akun pengganti. Lakukan deployment dari branch yang sudah ditinjau, kemudian uji QR, health, dan pengiriman PDF di server.
+Sebelum update, simpan perubahan lokal penting dan pastikan Anda berada pada folder repository.
+
+```bash
+cd ~/apps/LAB_RSUIK_25092026_FIKS
+git status
+git fetch origin
+git checkout main
+git pull --ff-only origin main
+npm install
+npm run check
+```
+
+File `.env` dan sesi WhatsApp lokal tidak masuk Git karena dikecualikan oleh `.gitignore`. Hindari menghapus `.wwebjs_auth` ketika melakukan pembaruan biasa; direktori tersebut menyimpan sesi WhatsApp yang telah ditautkan.
+
+Jika `git pull` menolak karena terdapat perubahan lokal, jangan langsung memakai `git reset --hard`. Periksa `git status` dan simpan atau tinjau perubahan tersebut terlebih dahulu.
+
+## Menjalankan sebagai service systemd
+
+Untuk instalasi operasional, systemd dapat menjaga proses tetap berjalan setelah sesi terminal ditutup dan saat server reboot. Contoh berikut memakai user `rsik`; sesuaikan user dan path jika berbeda.
+
+1. Pastikan konfigurasi `.env` selesai dan permission hanya dapat dibaca user aplikasi:
+
+```bash
+cd /home/rsik/apps/LAB_RSUIK_25092026_FIKS
+chmod 600 .env
+```
+
+2. Buat unit service:
+
+```bash
+sudo nano /etc/systemd/system/rsuik-lab-gateway.service
+```
+
+Isi:
+
+```ini
+[Unit]
+Description=RSUIK WhatsApp LAB Gateway
+After=network.target
+
+[Service]
+Type=simple
+User=rsik
+WorkingDirectory=/home/rsik/apps/LAB_RSUIK_25092026_FIKS
+EnvironmentFile=/home/rsik/apps/LAB_RSUIK_25092026_FIKS/.env
+ExecStart=/usr/bin/node /home/rsik/apps/LAB_RSUIK_25092026_FIKS/server.js
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+```
+
+3. Periksa lokasi Node.js:
+
+```bash
+command -v node
+```
+
+Jika hasilnya bukan `/usr/bin/node`, ubah `ExecStart` sesuai hasil perintah. `EnvironmentFile` systemd harus berisi assignment sederhana `KEY=value`; hindari sintaks shell seperti `export`, command substitution, atau value yang memerlukan evaluasi shell.
+
+4. Aktifkan service:
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now rsuik-lab-gateway
+sudo systemctl status rsuik-lab-gateway --no-pager
+```
+
+5. Lihat log:
+
+```bash
+sudo journalctl -u rsuik-lab-gateway -f
+```
+
+Hentikan service dengan:
+
+```bash
+sudo systemctl stop rsuik-lab-gateway
+```
+
+Jangan menjalankan dua instance gateway dengan direktori LocalAuth yang sama secara bersamaan.
+
+## Troubleshooting
+
+### Dashboard menampilkan pesan bahwa password admin belum diatur
+
+Penyebab umum: proses Node.js tidak menerima `GATEWAY_ADMIN_PASSWORD`.
+
+Jika dijalankan secara manual:
+
+```bash
+cd ~/apps/LAB_RSUIK_25092026_FIKS
+set -a
+source ./.env
+set +a
+node server.js
+```
+
+Pastikan `.env` berisi password dan variabel tidak kosong. Jika menggunakan systemd, periksa `EnvironmentFile` dan log service.
+
+### `source .env` menghasilkan `: command not found`
+
+File mungkin memakai CRLF atau ada baris bukan assignment shell.
+
+```bash
+sed -i 's/\r$//' .env
+bash -n .env
+```
+
+Periksa setiap baris harus berbentuk `NAMA_VARIABEL=nilai`. Jangan menampilkan atau membagikan password saat mengirim log troubleshooting.
+
+### Port 9001 sudah digunakan
+
+```bash
+sudo ss -ltnp | grep ':9001'
+```
+
+Identifikasi proses yang memakai port. Jangan menghentikan proses yang tidak dikenal atau layanan gateway lain tanpa memastikan fungsinya. Port 9000 milik service lama tidak perlu diubah oleh instalasi ini.
+
+### Browser menampilkan Forbidden dari Apache
+
+Anda kemungkinan membuka alamat port 80 atau URL berbasis folder Apache. Gunakan:
+
+```text
+http://SERVER_IP:9001/admin
+```
+
+### Login berhasil tetapi dashboard meminta login lagi
+
+Pastikan browser menerima cookie, hostname/IP yang dipakai konsisten, dan waktu sistem server benar. Sesi admin berada di memori proses dan akan hilang jika proses Node.js restart.
+
+### QR belum tersedia
+
+Tunggu proses WhatsApp melakukan inisialisasi. Periksa log terminal atau:
+
+```bash
+curl -i http://127.0.0.1:9001/status
+curl -i http://127.0.0.1:9001/health
+```
+
+Route `/health` akan memberi HTTP 503 ketika WhatsApp belum ready. Dashboard admin dapat mengambil QR ketika QR tersedia dan admin telah login.
+
+### WhatsApp tidak menjadi READY
+
+Periksa konektivitas internet, proses Chromium/Puppeteer, izin direktori sesi, dan log Node.js. Hindari menghapus `.wwebjs_auth` sebagai langkah awal karena tindakan tersebut dapat memaksa pairing ulang. Gunakan fitur restart dashboard dahulu; logout akun hanya jika memang perlu menautkan akun baru.
+
+### PDF gagal dikirim
+
+Periksa:
+- `no_reg` 7 karakter pertama pada `message` benar.
+- File PDF tersedia di server dokumen internal.
+- Server gateway dapat mengakses URL PDF.
+- Ukuran file tidak melebihi 16 MB.
+- WhatsApp berstatus `READY`.
+- Nomor tujuan terdaftar di WhatsApp.
+
+## Struktur repository
+
+```text
+LAB_RSUIK_25092026_FIKS/
+├── .github/
+│   └── workflows/
+├── tests/
+│   └── admin-dashboard-contract.js
+├── .env.example
+├── .gitignore
+├── README.md
+├── package.json
+├── package-lock.json
+├── sendMessage.js
+└── server.js
+```
+
+- `server.js`: Express HTTP server, dashboard admin, autentikasi admin, monitoring, dan endpoint `/send`.
+- `sendMessage.js`: client `whatsapp-web.js`, LocalAuth, pairing QR, pengunduhan PDF, normalisasi nomor, pengiriman dokumen, dan fungsi pengelolaan koneksi.
+- `.env.example`: contoh variabel environment.
+- `tests/admin-dashboard-contract.js`: pengujian kontrak endpoint dan fitur dashboard.
+- `.github/workflows/ci.yml`: workflow pemeriksaan otomatis.
+
+## Keamanan dan catatan operasional
+
+**Periksa poin berikut sebelum mengoperasikan gateway di jaringan produksi:**
+
+1. **Kredensial database:** `server.js` saat ini memuat host, username, password, dan nama database MySQL secara langsung di source code. Pindahkan kredensial ke environment/secret, rotasi password yang pernah tersimpan di repository, dan batasi hak akses database. Jangan menyalin nilai kredensial ke dokumentasi.
+2. **Proteksi endpoint pengiriman:** route `POST /send` saat ini belum meminta API key/session admin. Batasi akses hanya dari host/aplikasi yang memerlukan dan implementasikan autentikasi sebelum membuka akses yang lebih luas.
+3. **CORS:** contoh `CORS_ORIGIN=*` terlalu luas untuk layanan internal produksi. Atur allowlist origin yang benar-benar dibutuhkan.
+4. **HTTP dan cookie:** dashboard saat ini menggunakan cookie `HttpOnly` dan `SameSite=Strict`, tetapi cookie belum diberi atribut `Secure`. Tempatkan di belakang HTTPS sebelum akses melalui jaringan yang tidak sepenuhnya tepercaya.
+5. **Jaringan:** batasi port 9001 ke subnet/host internal yang memerlukan. Jangan publish port langsung ke internet.
+6. **Sesi WhatsApp:** lindungi direktori `.wwebjs_auth` karena berisi kredensial sesi tertaut. Jangan mengunggahnya ke Git atau membagikannya.
+7. **Backup dan pergantian akun:** backup konfigurasi secara aman. Logout akun melalui dashboard menghapus sesi lokal dan membutuhkan scan QR baru.
+8. **Dependency:** tinjau hasil `npm audit` dan release dependency secara terpisah. Jangan menggunakan `npm audit fix --force` tanpa membaca perubahan versi dan risiko kompatibilitas.
+
+Gateway ini memakai otomasi WhatsApp Web melalui `whatsapp-web.js`; dokumentasi ini tidak menyatakan bahwa sistem merupakan WhatsApp Business Platform/API resmi Meta.
+
+## Pemeriksaan otomatis
+
+GitHub Actions menjalankan workflow CI pada push ke `main`/branch fitur yang dikonfigurasi dan pada pull request menuju `main`. Perintah pemeriksaan lokal:
+
+```bash
+npm run check
+```
+
+Tes ini memvalidasi sintaks JavaScript dan kontrak dasar endpoint/dashboard. Tes tersebut **bukan** pengujian end-to-end terhadap WhatsApp aktif, QR pairing nyata, database produksi, akses server PDF, atau keberhasilan pengiriman dokumen ke nomor penerima.
+
+---
+
+## Informasi deployment contoh
+
+| Item | Nilai |
+|---|---|
+| Repository | `muhharis99/LAB_RSUIK_25092026_FIKS` |
+| Direktori contoh | `/home/rsik/apps/LAB_RSUIK_25092026_FIKS` |
+| Port gateway | `9001` |
+| URL dashboard contoh | `http://192.168.0.18:9001/admin` |
+| Endpoint kirim PDF | `POST /send` |
+| Sesi WhatsApp | `.wwebjs_auth/` |
+| Teknologi | Node.js, Express, whatsapp-web.js, Puppeteer |
