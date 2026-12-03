@@ -47,7 +47,10 @@ assert.ok(adminCss.includes('--theme-danger: #e84646'), 'Uploaded danger button 
 assert.ok(!dashboard.includes('DOKUMEN / MENU GATEWAY'), 'Sidebar document/menu block must be removed.');
 assert.ok(dashboard.includes('id="tabData"') && dashboard.includes('id="tabPairing"') && dashboard.includes('id="tabDiagnostic"') && dashboard.includes('id="tabIntegration"'), 'All gateway navigation tabs must be available in the top navigation.');
 assert.ok(dashboard.includes('id="panelData"') && dashboard.includes('id="panelPairing"') && dashboard.includes('id="panelDiagnostic"') && dashboard.includes('id="panelIntegration"'), 'Each top navigation tab must have a corresponding content panel.');
-assert.ok(dashboard.includes('id="adminLogoutSide" class="btn btn-red header-logout"'), 'Logout action must be moved to the top header.');
+assert.ok(dashboard.includes('id="adminLogoutSide" class="dashboard-logout hidden"'), 'Logout action must use the fixed vertical side tab.');
+assert.ok(adminCss.includes('position: fixed;') && adminCss.includes('left: 0;') && adminCss.includes('width: 43px;') && adminCss.includes('height: 80px;'), 'Logout tab must be vertically fixed at the left edge.');
+assert.ok(adminCss.includes('transform: rotate(-90deg);'), 'Logout label must be displayed vertically.');
+assert.ok(adminScript.includes("$('#adminLogoutSide').addClass('hidden')") && adminScript.includes("$('#adminLogoutSide').removeClass('hidden')"), 'Logout tab must only appear after administrator login.');
 assert.ok(adminScript.includes("$('.tab-button').on('click'"), 'Top navigation must use a unified tab handler.');
 
 
