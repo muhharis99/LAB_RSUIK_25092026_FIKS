@@ -564,6 +564,8 @@ LAB_RSUIK_25092026_FIKS/
 ├── README.md
 ├── package.json
 ├── package-lock.json
+├── public/
+│   └── admin.html
 ├── sendMessage.js
 └── server.js
 ```
