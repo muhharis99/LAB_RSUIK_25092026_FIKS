@@ -103,6 +103,7 @@ jQuery(function ($) {
 
         $('#pageTitle').text('RME');
         $('#headerWelcome').addClass('hidden');
+        $('#adminLogoutSide').addClass('hidden');
         $('#dashboardArea').addClass('hidden');
         $('#loginArea').removeClass('hidden');
         $('#loginError').text(pesan || '');
@@ -115,6 +116,7 @@ jQuery(function ($) {
 
         $('#pageTitle').text('Pengelolaan Gateway WhatsApp Laboratorium');
         $('#headerWelcome').removeClass('hidden');
+        $('#adminLogoutSide').removeClass('hidden');
         $('#loginArea').addClass('hidden');
         $('#dashboardArea').removeClass('hidden');
 
