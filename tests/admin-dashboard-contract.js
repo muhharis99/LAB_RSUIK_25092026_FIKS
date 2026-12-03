@@ -3,9 +3,9 @@
 const assert = require('assert');
 const fs = require('fs');
 
-const server = fs.readFileSync('server.js', 'utf8');
-const gateway = fs.readFileSync('sendMessage.js', 'utf8');
-const dashboard = fs.readFileSync('public/admin.html', 'utf8');
+var server = fs.readFileSync('server.js', 'utf8');
+var gateway = fs.readFileSync('sendMessage.js', 'utf8');
+var dashboard = fs.readFileSync('public/admin.html', 'utf8');
 
 assert.match(server, /app\.post\('\/send'/, 'Existing PDF /send endpoint must remain.');
 assert.match(server, /process\.env\.PORT \|\| 9001/, 'Default gateway port must be 9001.');
@@ -47,5 +47,21 @@ assert.ok(dashboard.includes('id="tabData"') && dashboard.includes('id="tabPairi
 assert.ok(dashboard.includes('id="panelData"') && dashboard.includes('id="panelPairing"') && dashboard.includes('id="panelDiagnostic"') && dashboard.includes('id="panelIntegration"'), 'Each top navigation tab must have a corresponding content panel.');
 assert.ok(dashboard.includes('id="adminLogoutSide" class="btn btn-red header-logout"'), 'Logout action must be moved to the top header.');
 assert.ok(dashboard.includes("$('.tab-button').on('click'"), 'Top navigation must use a unified tab handler.');
+
+
+assert.ok(server.includes("app.use('/assets', express.static("), 'Dashboard assets must be served from a dedicated assets path.');
+assert.ok(dashboard.includes('href="/assets/admin.css"'), 'Dashboard must load an external stylesheet.');
+assert.ok(dashboard.includes('src="/assets/admin.js"'), 'Dashboard must load an external JavaScript file.');
+assert.ok(!dashboard.includes('<script>'), 'Dashboard view must not contain an inline application script.');
+assert.ok(adminScript.startsWith("jQuery(function ($) {"), 'Dashboard script must use the RSUIK jQuery wrapper.');
+assert.ok(adminScript.includes("'use strict';"), 'Dashboard script must enable strict mode.');
+assert.ok(adminScript.includes('var xhrStatus = null;') && adminScript.includes('var xhrLogin = null;'), 'Dashboard script must keep explicit AJAX request references.');
+assert.ok(adminScript.includes('function tampilkanPesanError(xhr, pesanDefault)'), 'Dashboard script must use the shared error-message helper.');
+assert.ok(adminScript.includes('function muatStatusGateway()'), 'Dashboard status loading must use a named function.');
+assert.ok(adminScript.includes('error: function (xhr, textStatus)'), 'Dashboard AJAX must handle request errors explicitly.');
+assert.ok(adminScript.includes('complete: function ()'), 'Dashboard AJAX must reset request state in complete handlers.');
+assert.ok(adminScript.includes('xhr.abort();'), 'Dashboard script must support aborting active requests.');
+assert.ok(adminCss.includes('"Helvetica Neue", Helvetica, Arial, sans-serif'), 'Dashboard stylesheet must retain the supplied RSUIK typography.');
+assert.ok(adminCss.includes('--theme-control-height: 24px'), 'Dashboard stylesheet must retain the supplied form-control sizing.');
 
 console.log('Admin dashboard contracts passed.');
