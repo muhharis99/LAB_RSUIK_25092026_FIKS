@@ -110,7 +110,7 @@ assert.ok(adminScript.includes("url: '/admin/api/send-history'"), 'DataTable mus
 assert.ok(adminScript.includes("function perbaruiRingkasanRiwayat(records)"), 'History summary must be displayed in the dashboard.');
 assert.ok(adminScript.includes("record.status !== 'SENT' && record.status !== 'FAILED'"), 'All non-final history stages must be counted as processing.');
 assert.ok(adminScript.includes("setInterval(muatRiwayatPengiriman, 10000)"), 'History table must refresh automatically while its tab is open.');
-assert.ok(sendHistory.includes("replace(/\\\\D/g, '')"), 'History store must strip non-digit characters before masking phone numbers.');
+assert.ok(sendHistory.includes("replace(/\\D/g, '')"), 'History store must strip non-digit characters before masking phone numbers.');
 assert.ok(sendHistory.includes("mode: 0o600"), 'History file must be written with restrictive file permissions.');
 
 console.log('Admin dashboard contracts passed.');
