@@ -8,6 +8,7 @@ var gateway = fs.readFileSync('sendMessage.js', 'utf8');
 var dashboard = fs.readFileSync('public/admin.html', 'utf8');
 var adminCss = fs.readFileSync('public/assets/admin.css', 'utf8');
 var adminScript = fs.readFileSync('public/assets/admin.js', 'utf8');
+var sendHistory = fs.readFileSync('sendHistory.js', 'utf8');
 
 assert.match(server, /app\.post\('\/send'/, 'Existing PDF /send endpoint must remain.');
 assert.match(server, /process\.env\.PORT \|\| 9001/, 'Default gateway port must be 9001.');
@@ -88,5 +89,21 @@ assert.ok(adminCss.includes('.tabs .tab-button[aria-selected="true"]'), 'Selecte
 assert.ok(adminCss.includes('background-color: var(--blue);') && adminCss.includes('background-color: var(--red);'), 'Selected navigation tab must be blue and inactive tabs must be red.');
 assert.ok(adminScript.includes("$('.tab-button').attr('aria-selected', 'false');") && adminScript.includes("$(this).attr('aria-selected', 'true');"), 'Clicking a navigation tab must update the selected state.');
 assert.ok(dashboard.includes('id="tabData" role="tab" aria-selected="true"') && dashboard.includes('id="tabPairing" role="tab" aria-selected="false"'), 'Data Gateway must be initially selected and other tabs initially inactive.');
+
+
+assert.match(server, /app\.get\('\/admin\/api\/send-history', requireAdmin/, 'Send history API must require admin authentication.');
+assert.ok(server.includes('sendHistory.ambilRiwayat(limit)'), 'Send history API must read persisted delivery records.');
+assert.ok(gateway.includes("require('./sendHistory')"), 'WhatsApp sender must record send history.');
+assert.ok(gateway.includes("onProgress('PDF_DOWNLOADING'"), 'PDF download stage must be recorded.');
+assert.ok(gateway.includes("onProgress('RECIPIENT_RESOLVED'"), 'Recipient resolution stage must be recorded.');
+assert.ok(gateway.includes("onProgress('SENT'"), 'Successful delivery stage must be recorded.');
+assert.ok(sendHistory.includes("numberMasked: samarkanNomor(data.number)"), 'Stored delivery history must mask recipient phone numbers.');
+assert.ok(sendHistory.includes("maxRecords = 1000") || sendHistory.includes("SEND_HISTORY_MAX_RECORDS"), 'Delivery history must have a bounded retention size.');
+assert.ok(dashboard.includes('id="tabHistory"') && dashboard.includes('id="panelHistory"'), 'Dashboard must include a delivery history tab and panel.');
+assert.ok(dashboard.includes('id="tableSendHistory"') && dashboard.includes('id="refreshHistory"'), 'Delivery history panel must contain a DataTable and refresh button.');
+assert.ok(dashboard.includes('https://cdn.datatables.net/3.1.6/css/dataTables.bootstrap5.min.css'), 'Dashboard must load the DataTables Bootstrap 5 stylesheet.');
+assert.ok(dashboard.includes('https://cdn.datatables.net/3.1.6/js/dataTables.bootstrap5.min.js'), 'Dashboard must load the DataTables Bootstrap 5 script.');
+assert.ok(adminScript.includes("function muatRiwayatPengiriman()") && adminScript.includes("$('#tableSendHistory').DataTable("), 'Dashboard must load delivery history with DataTables.');
+assert.ok(adminScript.includes("url: '/admin/api/send-history'"), 'DataTable must load data from the authenticated history endpoint.');
 
 console.log('Admin dashboard contracts passed.');
