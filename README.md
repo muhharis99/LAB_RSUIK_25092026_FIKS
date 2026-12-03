@@ -127,7 +127,7 @@ See `.env.example`. Do not commit `.env`, session directories, `node_modules`, o
 
 ## Admin dashboard — WhatsApp LAB
 
-Dashboard control tersedia pada `/admin` di port gateway saat ini (default 9000). Halaman ini menyediakan status koneksi, nomor akun, QR pairing, restart, logout/ganti akun, dan health diagnostics.
+Dashboard control tersedia pada `/admin` di port gateway saat ini (default 9001). Halaman ini menyediakan status koneksi, nomor akun, QR pairing, restart, logout/ganti akun, dan health diagnostics.
 
 Atur password admin yang kuat pada file `.env` sebelum membuka dashboard di jaringan:
 
