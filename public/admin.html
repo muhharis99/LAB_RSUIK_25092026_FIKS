@@ -238,26 +238,24 @@
                 <div class="section-bar">RIWAYAT PENGIRIMAN HASIL LABORATORIUM</div>
                 <div class="panel-content">
                   <div class="send-history-toolbar">
-                    <div class="send-history-heading">
+                    <div>
                       <strong>Aktivitas Pengiriman PDF</strong>
-                      <p class="help-text mb-0">Pantau pengambilan dokumen, pencarian penerima, dan hasil pengiriman WhatsApp.</p>
+                      <p class="help-text mb-0">Riwayat mencatat proses pengambilan PDF, pencarian penerima WhatsApp, dan hasil pengiriman.</p>
                     </div>
                     <button type="button" id="refreshHistory" class="btn btn-coral">
                       <i class="bi bi-arrow-clockwise me-1"></i> Refresh Riwayat
                     </button>
                   </div>
-                  <div id="historySummary" class="send-history-summary" aria-live="polite">
-                    <div class="history-summary-empty">Memuat ringkasan pengiriman...</div>
-                  </div>
-                  <div id="historyMessage" class="history-feedback" role="status" aria-live="polite"></div>
-                  <div class="history-table-wrap">
+                  <div id="historySummary" class="send-history-summary mt-2 mb-2">Belum ada data riwayat.</div>
+                  <div id="historyMessage" class="help-text mb-2" role="status"></div>
+                  <div class="table-responsive">
                     <table id="tableSendHistory" class="table table-bordered table-striped w-100">
                       <thead>
                         <tr>
                           <th>Waktu</th>
                           <th>No. Registrasi</th>
                           <th>Nomor Tujuan</th>
-                          <th>Konten / Dokumen</th>
+                          <th>Dokumen PDF</th>
                           <th>Status</th>
                           <th>Proses Terakhir</th>
                           <th>Detail</th>
@@ -266,7 +264,7 @@
                       <tbody></tbody>
                     </table>
                   </div>
-                  <p class="history-footnote">Nomor tujuan disamarkan. Gateway menyimpan maksimal 1.000 riwayat pengiriman terbaru.</p>
+                  <p class="help-text mt-2">Nomor tujuan ditampilkan dalam bentuk tersamarkan. Sistem menyimpan maksimal 1.000 riwayat terbaru pada server gateway.</p>
                 </div>
               </section>
             </section>
