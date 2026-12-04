@@ -1280,11 +1280,17 @@
       line-height: 1.2;
       font-size: 10px;
     }
+    .tabs.tabs-lab {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
     @media (max-width: 680px) {
       .tabs {
         grid-template-columns: repeat(5, minmax(130px, 1fr));
         overflow-x: auto;
         overflow-y: hidden;
+      }
+      .tabs.tabs-lab {
+        grid-template-columns: repeat(3, minmax(130px, 1fr));
       }
     }
 
