@@ -585,11 +585,27 @@ jQuery(function ($) {
                 !ready && ['ERROR', 'AUTH_FAILURE', 'DISCONNECTED'].indexOf(state) !== -1
             );
 
-        $('#stateHint').text(
-            ready
-                ? 'WhatsApp siap mengirim dokumen.'
-                : (data.qrAvailable ? 'QR tersedia untuk dipindai.' : 'Menunggu koneksi WhatsApp.')
-        );
+        var stateHint = 'Menunggu koneksi WhatsApp.';
+
+        if (ready) {
+            stateHint = 'WhatsApp siap mengirim dokumen.';
+        } else if (data.qrAvailable) {
+            stateHint = 'QR tersedia untuk dipindai.';
+        } else if (state === 'RECONNECTING') {
+            var retrySeconds = data.reconnectAt
+                ? Math.max(0, Math.ceil((new Date(data.reconnectAt).getTime() - Date.now()) / 1000))
+                : 0;
+
+            stateHint = 'Koneksi WhatsApp terputus. Sistem mencoba menghubungkan kembali secara otomatis. Percobaan ke-' +
+                (data.reconnectAttempt || 1) +
+                (retrySeconds ? ' dalam ' + retrySeconds + ' detik.' : '.');
+        } else if (state === 'AUTH_FAILURE') {
+            stateHint = 'Autentikasi gagal. Gunakan Logout & Ganti Nomor untuk scan QR ulang.';
+        } else if (state === 'DISCONNECTED' || state === 'ERROR') {
+            stateHint = 'Koneksi terputus. Sistem sedang menyiapkan pemulihan otomatis.';
+        }
+
+        $('#stateHint').text(stateHint);
 
         $('#healthValue, #sideHealth, #diagnosticHealth').text(
             ready ? 'READY' : 'BELUM READY'
