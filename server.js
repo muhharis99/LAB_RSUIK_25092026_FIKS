@@ -488,7 +488,7 @@ var server = app.listen(port, process.env.HOST || '0.0.0.0', function () {
   console.log('🖥️ Admin dashboard: http://192.168.0.93:' + port + '/admin');
   console.log('📨 POST /send');
   console.log('❤️  GET  /health');
-  if (!adminPassword && !adminToken) console.warn('⚠️ Dashboard admin terkunci: set GATEWAY_ADMIN_PASSWORD/GATEWAY_ADMIN_TOKEN pada .env');
+  if (!adminAccounts.length && !adminToken) console.warn('⚠️ Dashboard admin terkunci: set GATEWAY_ADMIN_LAB_PASSWORD dan GATEWAY_ADMIN_EDP_PASSWORD pada .env');
   console.log('='.repeat(60) + '\\n');
 });
 
