@@ -337,7 +337,7 @@ Pada Node.js, pola yang sama diterapkan sejauh sesuai dengan CommonJS dan Expres
 5. Jika QR tersedia, buka WhatsApp pada ponsel: **Settings/Pengaturan → Linked devices/Perangkat tertaut → Link a device/Tautkan perangkat**, lalu scan QR.
 6. Tunggu status menjadi `READY`. Status ini menunjukkan client WhatsApp siap digunakan oleh kode gateway.
 
-Navigasi dashboard berada pada tab di bagian atas konten: **Data Gateway**, **Pengaturan Pairing WhatsApp**, **Diagnostik Gateway**, dan **Integrasi Laboratorium**. Sidebar hanya menampilkan informasi unit, status koneksi, serta akun WhatsApp; tombol **Keluar** tersedia di header administrator.
+Navigasi dashboard berada pada tab di bagian atas konten: **Data Gateway**, **Pengaturan Pairing WhatsApp**, **Diagnostik Gateway**, **Integrasi Laboratorium**, dan **Riwayat Pengiriman**. Menu yang tampil mengikuti role akun: LAB hanya melihat tiga menu operasional, sedangkan EDP melihat seluruh menu. Sidebar hanya menampilkan informasi unit, status koneksi, serta akun WhatsApp; tombol **Keluar** tersedia di header administrator.
 
 Fungsi dashboard:
 
