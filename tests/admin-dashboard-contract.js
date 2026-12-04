@@ -24,8 +24,8 @@ assert.match(gateway, /async function sendMessage\(numbers, message\)/, 'Origina
 
 assert.ok(server.includes("res.sendFile(path.join(__dirname, 'public', 'admin.html'))"), 'Admin route must serve the external dashboard view.');
 assert.ok(dashboard.includes('id="loginForm"'), 'Dashboard login form must exist.');
-assert.ok(dashboard.includes('<h1 class="page-title" id="pageTitle">RME</h1>'), 'Login header must use the RME title.');
-assert.ok(dashboard.includes('class="login-title">Login RME</h2>'), 'Login card must use the RME title.');
+assert.ok(dashboard.includes('<h1 class="page-title" id="pageTitle">WhatsApp Gateway Laboratorium</h1>'), 'Login header must use the WhatsApp Gateway Laboratorium title.');
+assert.ok(dashboard.includes('class="login-title">Login WhatsApp Gateway</h2>'), 'Login card must use the WhatsApp Gateway title.');
 assert.ok(!dashboard.includes('id="resetPasswordHelp"'), 'Password reset help link must be removed from the login page.');
 assert.ok(adminScript.includes("removeClass('dashboard-mode')") && adminScript.includes("addClass('login-mode')"), 'Login view must switch header to login mode.');
 assert.ok(adminScript.includes("removeClass('login-mode')") && adminScript.includes("addClass('dashboard-mode')"), 'Dashboard view must switch header to dashboard mode.');
