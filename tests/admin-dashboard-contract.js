@@ -121,4 +121,17 @@ assert.ok(adminCss.includes('grid-template-columns: repeat(5, minmax(0, 1fr));')
 assert.ok(adminCss.includes('.tabs .tab-button + .tab-button') && adminCss.includes('margin: 0;'), 'Gateway tabs must not add per-button margins that change widths.');
 assert.ok(adminCss.includes('height: 36px;') && adminCss.includes('white-space: normal;'), 'Gateway tabs must have consistent height and support wrapped labels.');
 
+
+assert.ok(gateway.includes("require('./reconnectPolicy')"), 'Gateway must load automatic reconnect policy.');
+assert.ok(gateway.includes('function jadwalkanReconnect(reason)'), 'Disconnected WhatsApp must schedule automatic reconnection.');
+assert.ok(gateway.includes('async function jalankanReconnectOtomatis()'), 'Gateway must recreate the WhatsApp client automatically.');
+assert.ok(gateway.includes('function mulaiConnectionWatchdog()'), 'Gateway must monitor connection state periodically.');
+assert.ok(gateway.includes("jadwalkanReconnect('Event disconnected: ' + lastDisconnectReason)"), 'Disconnected event must trigger reconnect scheduling.');
+assert.ok(gateway.includes('WATCHDOG_INTERVAL_MS: 15000'), 'Connection watchdog must run periodically.');
+assert.ok(gateway.includes('reconnectAttempt: reconnectAttempt'), 'Status API data must expose reconnect attempts.');
+assert.ok(gateway.includes('async function shutdownWhatsApp()'), 'Reconnect timers and WhatsApp client must stop gracefully on system shutdown.');
+assert.ok(server.includes('shutdownWhatsApp'), 'HTTP server shutdown must stop the reconnect supervisor.');
+assert.ok(adminScript.includes("state === 'RECONNECTING'"), 'Dashboard must explain automatic reconnect state.');
+assert.ok(adminScript.includes('data.reconnectAttempt'), 'Dashboard must show reconnect attempt count.');
+
 console.log('Admin dashboard contracts passed.');
