@@ -7,6 +7,7 @@ var mysql = require('mysql');
 var crypto = require('crypto');
 var path = require('path');
 var sendHistory = require('./sendHistory');
+var adminAccess = require('./adminAccess');
 var {
   sendMessage,
   sendTestMessage,
@@ -20,9 +21,9 @@ var {
 
 var app = express();
 var port = Number(process.env.PORT || 9001);
-var adminUser = process.env.GATEWAY_ADMIN_USER || 'admin';
-var adminPassword = process.env.GATEWAY_ADMIN_PASSWORD || '';
 var adminToken = process.env.GATEWAY_ADMIN_TOKEN || '';
+var edpAdminUser = process.env.GATEWAY_ADMIN_EDP_USER || 'EDP';
+var adminAccounts = adminAccess.createAccounts(process.env);
 var adminEnabled = process.env.GATEWAY_ADMIN_ENABLED !== 'false';
 var sessions = new Map();
 var sessionTtl = 8 * 60 * 60 * 1000;
@@ -60,24 +61,70 @@ function sessionToken(req) {
   return auth || (cookie ? cookie[1] : '');
 }
 
-function authenticated(req) {
+function getAdminIdentity(req) {
   var token = sessionToken(req);
-  if (!token) return false;
-  if (adminToken && safeEqual(token, adminToken)) return true;
-  var expires = sessions.get(token);
-  if (!expires) return false;
-  if (expires < Date.now()) {
-    sessions.delete(token);
-    return false;
+  if (!token) return null;
+
+  if (adminToken && safeEqual(token, adminToken)) {
+    return {
+      username: edpAdminUser,
+      role: 'EDP',
+      permissions: adminAccess.permissionsFor('EDP'),
+      token: true,
+    };
   }
-  sessions.set(token, Date.now() + sessionTtl);
-  return true;
+
+  var session = sessions.get(token);
+  if (!session || typeof session !== 'object') return null;
+
+  if (session.expiresAt < Date.now()) {
+    sessions.delete(token);
+    return null;
+  }
+
+  session.expiresAt = Date.now() + sessionTtl;
+  sessions.set(token, session);
+
+  return {
+    username: session.username,
+    role: session.role,
+    permissions: adminAccess.permissionsFor(session.role),
+  };
 }
 
 function requireAdmin(req, res, next) {
-  if (!adminEnabled) return res.status(404).json({ success: false, message: 'Dashboard admin dinonaktifkan.' });
-  if (!authenticated(req)) return res.status(401).json({ success: false, message: 'Autentikasi admin diperlukan.' });
+  if (!adminEnabled) {
+    return res.status(404).json({
+      success: false,
+      message: 'Dashboard admin dinonaktifkan.',
+    });
+  }
+
+  var identity = getAdminIdentity(req);
+
+  if (!identity) {
+    return res.status(401).json({
+      success: false,
+      message: 'Autentikasi admin diperlukan.',
+    });
+  }
+
+  req.admin = identity;
   return next();
+}
+
+function requireFullAdmin(req, res, next) {
+  return requireAdmin(req, res, function () {
+    if (!adminAccess.canAccess(req.admin.role, 'integration')) {
+      return res.status(403).json({
+        success: false,
+        code: 'FORBIDDEN',
+        message: 'Fitur ini hanya dapat diakses oleh administrator EDP.',
+      });
+    }
+
+    return next();
+  });
 }
 
 app.get('/', function (req, res) {
@@ -118,21 +165,57 @@ app.get('/admin', function (req, res) {
 });
 
 app.post('/admin/login', function (req, res) {
-  if (!adminEnabled) return res.status(404).json({ success: false, message: 'Dashboard admin dinonaktifkan.' });
-  if (!adminPassword && !adminToken) {
-    return res.status(503).json({ success: false, message: 'Atur GATEWAY_ADMIN_PASSWORD atau GATEWAY_ADMIN_TOKEN pada .env sebelum memakai dashboard.' });
+  if (!adminEnabled) {
+    return res.status(404).json({
+      success: false,
+      message: 'Dashboard admin dinonaktifkan.',
+    });
   }
-  var username = String(req.body?.username || '');
+
+  if (!adminAccounts.length && !adminToken) {
+    return res.status(503).json({
+      success: false,
+      message: 'Atur GATEWAY_ADMIN_LAB_PASSWORD dan GATEWAY_ADMIN_EDP_PASSWORD pada .env sebelum memakai dashboard.',
+    });
+  }
+
+  var username = String(req.body?.username || '').trim();
   var password = String(req.body?.password || '');
-  var validPassword = adminPassword && safeEqual(password, adminPassword);
-  var validToken = adminToken && safeEqual(password, adminToken);
-  if (!safeEqual(username, adminUser) || (!validPassword && !validToken)) {
-    return res.status(401).json({ success: false, message: 'Username atau password salah.' });
+  var identity = adminAccess.authenticate(
+    username,
+    password,
+    adminAccounts,
+    adminToken,
+    edpAdminUser
+  );
+
+  if (!identity) {
+    return res.status(401).json({
+      success: false,
+      message: 'Username atau password salah.',
+    });
   }
+
   var token = crypto.randomBytes(32).toString('hex');
-  sessions.set(token, Date.now() + sessionTtl);
+  var session = {
+    username: identity.username,
+    role: identity.role,
+    expiresAt: Date.now() + sessionTtl,
+  };
+
+  sessions.set(token, session);
   res.setHeader('Set-Cookie', 'wa_admin_session=' + token + '; HttpOnly; SameSite=Strict; Path=/admin; Max-Age=28800');
-  res.json({ success: true, message: 'Login berhasil.' });
+  res.set('Cache-Control', 'no-store');
+
+  return res.json({
+    success: true,
+    message: 'Login berhasil.',
+    admin: {
+      username: identity.username,
+      role: identity.role,
+      permissions: adminAccess.permissionsFor(identity.role),
+    },
+  });
 });
 
 app.post('/admin/logout', requireAdmin, function (req, res) {
@@ -140,6 +223,18 @@ app.post('/admin/logout', requireAdmin, function (req, res) {
   if (token) sessions.delete(token);
   res.setHeader('Set-Cookie', 'wa_admin_session=; HttpOnly; SameSite=Strict; Path=/admin; Max-Age=0');
   res.json({ success: true });
+});
+
+app.get('/admin/api/session', requireAdmin, function (req, res) {
+  res.set('Cache-Control', 'no-store');
+  res.json({
+    success: true,
+    admin: {
+      username: req.admin.username,
+      role: req.admin.role,
+      permissions: req.admin.permissions,
+    },
+  });
 });
 
 app.get('/admin/api/status', requireAdmin, function (req, res) {
@@ -216,7 +311,7 @@ app.delete('/admin/api/send-history/:id', requireAdmin, function (req, res) {
   }
 });
 
-app.post('/admin/api/test-send', requireAdmin, async function (req, res) {
+app.post('/admin/api/test-send', requireFullAdmin, async function (req, res) {
   var { number, text, image, pdf } = req.body || {};
   var contentTypes = [];
 
