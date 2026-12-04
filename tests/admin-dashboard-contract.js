@@ -113,4 +113,12 @@ assert.ok(adminScript.includes("setInterval(muatRiwayatPengiriman, 10000)"), 'Hi
 assert.ok(sendHistory.includes("replace(/\\D/g, '')"), 'History store must strip non-digit characters before masking phone numbers.');
 assert.ok(sendHistory.includes("mode: 0o600"), 'History file must be written with restrictive file permissions.');
 
+
+assert.ok(!dashboard.includes('id="resetPasswordHelp"') && !dashboard.includes('Reset Password'), 'Login page must not display Reset Password.');
+assert.ok(!adminScript.includes("$('#resetPasswordHelp')"), 'Reset Password click handler must be removed.');
+assert.ok(!adminCss.includes('.reset-row'), 'Reset Password styling must be removed.');
+assert.ok(adminCss.includes('grid-template-columns: repeat(5, minmax(0, 1fr));'), 'Gateway tabs must use five equal-width columns.');
+assert.ok(adminCss.includes('.tabs .tab-button + .tab-button') && adminCss.includes('margin: 0;'), 'Gateway tabs must not add per-button margins that change widths.');
+assert.ok(adminCss.includes('height: 36px;') && adminCss.includes('white-space: normal;'), 'Gateway tabs must have consistent height and support wrapped labels.');
+
 console.log('Admin dashboard contracts passed.');
