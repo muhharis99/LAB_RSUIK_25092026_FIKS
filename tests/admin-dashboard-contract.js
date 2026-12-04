@@ -11,7 +11,6 @@ var adminScript = fs.readFileSync('public/assets/admin.js', 'utf8');
 var sendHistory = fs.readFileSync('sendHistory.js', 'utf8');
 var adminAccess = fs.readFileSync('adminAccess.js', 'utf8');
 var envExample = fs.readFileSync('.env.example', 'utf8');
-var adminAccess = fs.readFileSync('adminAccess.js', 'utf8');
 
 assert.match(server, /app\.post\('\/send'/, 'Existing PDF /send endpoint must remain.');
 assert.match(server, /process\.env\.PORT \|\| 9001/, 'Default gateway port must be 9001.');
@@ -224,6 +223,9 @@ assert.ok(server.includes("app.get('/admin/api/session', requireAdmin"), 'Dashbo
 assert.ok(server.includes('function requireFullAdmin(req, res, next)'), 'Backend must provide a full-access authorization guard.');
 assert.ok(server.includes("app.post('/admin/api/test-send', requireFullAdmin"), 'Test-send integration must be restricted to EDP.');
 assert.ok(server.includes("adminAccess.permissionsFor(identity.role)"), 'Login response must include role-based permissions.');
+assert.ok(server.includes("if (req.admin.role !== 'EDP')"), 'LAB status API must not expose EDP diagnostic error details.');
+assert.ok(server.includes('lastDisconnectReason: null'), 'LAB status API must redact the diagnostic disconnect reason.');
+assert.ok(adminScript.includes('currentAdmin.username'), 'The dashboard welcome label must retain the authenticated username, not the linked WhatsApp account name.');
 assert.ok(server.includes("sessions.set(token, session);") && server.includes('role: identity.role'), 'Admin sessions must retain the authenticated role.');
 assert.ok(adminAccess.includes("role: 'LAB'") && adminAccess.includes("role: 'EDP'"), 'Credential provider must distinguish LAB and EDP roles.');
 assert.ok(adminScript.includes('function terapkanHakAksesAdmin(admin)'), 'Dashboard must apply menu visibility based on the authenticated role.');
