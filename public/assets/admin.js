@@ -828,7 +828,11 @@ jQuery(function ($) {
         $('#connectedAt, #diagnosticConnectedAt').text(formatTanggalGateway(data.connectedAt));
         $('#disconnectReason').text(data.lastDisconnectReason || '-');
         $('#lastError').text(data.error || 'Tidak ada error.');
-        $('#welcomeUser').text(account.name || 'Administrator');
+        $('#welcomeUser').text(
+            currentAdmin && currentAdmin.username
+                ? currentAdmin.username
+                : (account.name || 'Administrator')
+        );
 
         if (data.qrAvailable) {
             if (!qrLoaded || qrTimestamp !== data.lastQrAt) {
