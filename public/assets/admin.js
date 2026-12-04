@@ -87,6 +87,88 @@ jQuery(function ($) {
         };
     }
 
+    function renderDokumenRiwayat(data, type, row) {
+        var fileName = String(data || '').trim();
+        var contentTypes = Array.isArray(row && row.contentTypes)
+            ? row.contentTypes
+            : ['pdf'];
+        var labels = {
+            text: 'TEKS',
+            image: 'GAMBAR',
+            pdf: 'PDF'
+        };
+
+        if (type !== 'display') {
+            return [contentTypes.join(' '), fileName].join(' ');
+        }
+
+        if (row && row.source === 'TEST') {
+            fileName = fileName.replace(/^Pesan teks,?\s*/i, '');
+            if (fileName.toLowerCase() === 'pesan teks') {
+                fileName = '';
+            }
+        }
+
+        var tags = contentTypes.map(function (contentType) {
+            var key = String(contentType || '').toLowerCase();
+            var label = labels[key] || key.toUpperCase();
+            return '<span class="history-content-tag history-content-' + escapeHtml(key) + '">' +
+                escapeHtml(label) + '</span>';
+        }).join('');
+
+        return '<div class="history-document-cell">' +
+            '<div class="history-content-tags">' + tags + '</div>' +
+            (fileName
+                ? '<div class="history-file-name" title="' + escapeHtml(fileName) + '">' + escapeHtml(fileName) + '</div>'
+                : '') +
+            '</div>';
+    }
+
+    function renderWaktuRiwayat(data, type) {
+        if (type !== 'display') {
+            return data || '';
+        }
+
+        if (!data) {
+            return '<span class="history-muted">-</span>';
+        }
+
+        var parsed = new Date(data);
+
+        if (isNaN(parsed.getTime())) {
+            return escapeHtml(data);
+        }
+
+        var tanggal = parsed.toLocaleDateString('id-ID', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric'
+        });
+        var waktu = parsed.toLocaleTimeString('id-ID', {
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+
+        return '<div class="history-date-cell"><strong>' + escapeHtml(tanggal) +
+            '</strong><span>' + escapeHtml(waktu) + '</span></div>';
+    }
+
+    function renderPesanTerakhirRiwayat(data, type) {
+        var message = String(data || '-');
+
+        if (type !== 'display') {
+            return message;
+        }
+
+        var limit = 82;
+        var shortMessage = message.length > limit
+            ? message.substring(0, limit - 1) + '…'
+            : message;
+
+        return '<div class="history-last-message" title="' + escapeHtml(message) + '">' +
+            escapeHtml(shortMessage) + '</div>';
+    }
+
     function inisialisasiTabelRiwayat() {
         if (tableRiwayatPengiriman) {
             return tableRiwayatPengiriman;
@@ -102,35 +184,41 @@ jQuery(function ($) {
             columns: [
                 {
                     data: 'createdAt',
+                    className: 'history-col-time',
+                    render: renderWaktuRiwayat
+                },
+                {
+                    data: 'noReg',
+                    className: 'history-col-reg',
+                    render: function (data, type, row) {
+                        var noRegValue = row && row.source === 'TEST' ? 'UJI COBA' : (data || '-');
+
+                        if (type !== 'display') {
+                            return noRegValue;
+                        }
+
+                        return '<span class="history-registration">' + escapeHtml(noRegValue) + '</span>';
+                    }
+                },
+                {
+                    data: 'numberMasked',
+                    className: 'history-col-number',
                     render: function (data, type) {
                         if (type !== 'display') {
                             return data || '';
                         }
 
-                        return escapeHtml(formatTanggalGateway(data));
-                    }
-                },
-                {
-                    data: 'noReg',
-                    render: function (data, type, row) {
-                        var noRegValue = row && row.source === 'TEST' ? 'UJI COBA' : (data || '-');
-                        return type === 'display' ? escapeHtml(noRegValue) : noRegValue;
-                    }
-                },
-                {
-                    data: 'numberMasked',
-                    render: function (data, type) {
-                        return type === 'display' ? escapeHtml(data || '-') : (data || '');
+                        return '<span class="history-phone">' + escapeHtml(data || '-') + '</span>';
                     }
                 },
                 {
                     data: 'fileName',
-                    render: function (data, type) {
-                        return type === 'display' ? escapeHtml(data || '-') : (data || '');
-                    }
+                    className: 'history-col-document',
+                    render: renderDokumenRiwayat
                 },
                 {
                     data: 'status',
+                    className: 'history-col-status',
                     render: function (data, type) {
                         var status = labelStatusRiwayat(data);
 
@@ -144,12 +232,12 @@ jQuery(function ($) {
                 },
                 {
                     data: 'lastMessage',
-                    render: function (data, type) {
-                        return type === 'display' ? escapeHtml(data || '-') : (data || '');
-                    }
+                    className: 'history-col-last',
+                    render: renderPesanTerakhirRiwayat
                 },
                 {
                     data: null,
+                    className: 'history-col-detail',
                     orderable: false,
                     searchable: false,
                     render: function (data, type, row) {
@@ -158,7 +246,7 @@ jQuery(function ($) {
                         }
 
                         return '<button type="button" class="btn btn-outline-soft btn-detail-history" data-history-id="' +
-                            escapeHtml(row.id) + '"><i class="bi bi-eye"></i> Detail</button>';
+                            escapeHtml(row.id) + '"><i class="bi bi-eye me-1"></i> Detail</button>';
                     }
                 }
             ],
@@ -167,9 +255,15 @@ jQuery(function ($) {
             order: [[0, 'desc']],
             autoWidth: false,
             scrollX: true,
+            layout: {
+                topStart: 'pageLength',
+                topEnd: 'search',
+                bottomStart: 'info',
+                bottomEnd: 'paging'
+            },
             language: {
                 emptyTable: 'Belum ada riwayat pengiriman.',
-                info: 'Menampilkan _START_ sampai _END_ dari _TOTAL_ data',
+                info: 'Menampilkan _START_–_END_ dari _TOTAL_ data',
                 infoEmpty: 'Belum ada data',
                 infoFiltered: '(disaring dari _MAX_ total data)',
                 lengthMenu: 'Tampilkan _MENU_ data',
@@ -184,10 +278,23 @@ jQuery(function ($) {
                     previous: 'Sebelumnya'
                 }
             },
+            initComplete: function () {
+                $('#tableSendHistory_wrapper .dt-search input')
+                    .attr('placeholder', 'Cari riwayat...')
+                    .attr('aria-label', 'Cari riwayat pengiriman');
+            },
             columnDefs: [
-                { targets: [0, 1, 2, 4, 6], className: 'text-nowrap' }
+                { targets: 0, width: '13%' },
+                { targets: 1, width: '11%' },
+                { targets: 2, width: '13%' },
+                { targets: 3, width: '25%' },
+                { targets: 4, width: '10%' },
+                { targets: 5, width: '18%' },
+                { targets: 6, width: '10%' }
             ]
         });
+
+
 
         $('#tableSendHistory tbody').on('click', '.btn-detail-history', function (event) {
             event.preventDefault();
@@ -399,12 +506,20 @@ jQuery(function ($) {
             return record.status !== 'SENT' && record.status !== 'FAILED' && record.status !== 'PARTIAL';
         }).length;
 
-        $('#historySummary').text(
-            'Total: ' + total +
-            ' | Terkirim: ' + terkirim +
-            ' | Gagal/parsial: ' + gagal +
-            ' | Sedang diproses: ' + diproses
-        );
+        var cards = [
+            { label: 'Total Pengiriman', value: total, className: 'total', icon: 'bi-send' },
+            { label: 'Terkirim', value: terkirim, className: 'sent', icon: 'bi-check-circle' },
+            { label: 'Gagal / Parsial', value: gagal, className: 'failed', icon: 'bi-exclamation-circle' },
+            { label: 'Sedang Diproses', value: diproses, className: 'processing', icon: 'bi-arrow-repeat' }
+        ];
+
+        $('#historySummary').html(cards.map(function (card) {
+            return '<div class="history-summary-card history-summary-' + card.className + '">' +
+                '<span class="history-summary-icon"><i class="bi ' + card.icon + '"></i></span>' +
+                '<span class="history-summary-copy"><span class="history-summary-label">' +
+                escapeHtml(card.label) + '</span><strong class="history-summary-value">' +
+                card.value.toLocaleString('id-ID') + '</strong></span></div>';
+        }).join(''));
     }
 
     function muatRiwayatPengiriman() {
@@ -412,7 +527,9 @@ jQuery(function ($) {
             return xhrHistory;
         }
 
-        $('#historyMessage').text('Memuat riwayat pengiriman...');
+        $('#historyMessage')
+            .removeClass('history-feedback-empty')
+            .text('Memuat riwayat pengiriman...');
 
         var xhrPermintaan = null;
 
@@ -438,9 +555,13 @@ jQuery(function ($) {
                 table.draw();
 
                 perbaruiRingkasanRiwayat(records);
-                $('#historyMessage').text(
-                    records.length ? 'Riwayat berhasil diperbarui.' : 'Belum ada pengiriman yang tercatat sejak fitur ini diaktifkan.'
-                );
+                $('#historyMessage')
+                    .toggleClass('history-feedback-empty', records.length === 0)
+                    .text(
+                        records.length
+                            ? 'Pembaruan terakhir: ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+                            : 'Belum ada pengiriman yang tercatat sejak fitur ini diaktifkan.'
+                    );
             },
             error: function (xhr, textStatus) {
                 if (textStatus === 'abort') {
