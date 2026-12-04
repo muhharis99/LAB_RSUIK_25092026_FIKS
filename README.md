@@ -252,6 +252,16 @@ Dashboard menggunakan tema yang diadaptasi dari stylesheet Bootstrap 3.1.0 yang 
 
 Warna hijau pada section bar rumah sakit dan komposisi dua kolom tetap mengikuti tampilan formulir RSUIK yang telah dipilih. Login menggunakan skala heading dan input dari stylesheet tema yang sama.
 
+## Uji coba pengiriman dari dashboard admin
+
+Tab **Integrasi Laboratorium** menyediakan form uji coba untuk satu nomor WhatsApp tujuan, pesan teks, dan/atau file gambar serta PDF. Satu atau beberapa jenis konten dapat dikirim dalam satu submit dengan urutan teks, gambar, kemudian PDF. Gambar dikirim sebagai media gambar, sedangkan PDF dikirim sebagai dokumen.
+
+Tombol **Simpan** menampilkan konfirmasi sebelum benar-benar mengirim. Pengiriman menggunakan endpoint admin-protected `POST /admin/api/test-send`; autentikasi admin wajib. Endpoint ini terpisah dari kontrak produksi `POST /send`, sehingga aplikasi rumah sakit yang sudah memakai `numbers` dan `message` tidak berubah.
+
+Batas file: gambar JPG/PNG/WEBP/GIF maksimal 8 MB; PDF maksimal 16 MB; pesan teks maksimal 4.000 karakter. Caption gambar dan PDF opsional. Gunakan nomor uji yang Anda miliki atau nomor yang sudah memberikan izin menerima pesan. Pengiriman mengirim pesan WhatsApp sungguhan dan dapat tercatat di ponsel penerima.
+
+Hasil uji ikut dicatat di Riwayat Pengiriman dengan label **UJI COBA**, nomor tujuan tersamarkan, jenis konten, status, dan tahapan proses. Isi pesan teks/caption tidak disimpan. File upload hanya diproses dalam memori dan tidak disimpan sebagai file permanen di server.
+
 ## Riwayat pengiriman PDF LAB
 
 Dashboard admin menyediakan tab **Riwayat Pengiriman** dengan DataTables untuk menampilkan hasil pengiriman dari endpoint `POST /send`.
