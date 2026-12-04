@@ -152,4 +152,9 @@ assert.ok(adminCss.includes('.history-summary-card') && adminCss.includes('grid-
 assert.ok(adminCss.includes('.dt-layout-row') && adminCss.includes('.dt-paging'), 'DataTables controls must use aligned spacing.');
 assert.ok(adminCss.includes('#tableSendHistory.dataTable thead > tr > th'), 'History table headers must preserve the RSUIK green theme.');
 
+
+assert.ok(adminScript.includes("replace(/^Pesan teks,?\\s*/i"), 'Test file labels must be removed from the separate document-name line.');
+assert.ok(adminCss.includes('min-width: 760px;') && adminCss.includes('table-layout: fixed;'), 'History table must use fixed column sizing with a compact horizontal scroll threshold.');
+assert.ok(adminScript.includes("layout: {") && adminScript.includes("topStart: 'pageLength'"), 'DataTables controls must be arranged into balanced top and bottom rows.');
+
 console.log('Admin dashboard contracts passed.');
