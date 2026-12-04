@@ -8,6 +8,10 @@ function getReconnectDelay(attempt, baseDelay, maxDelay) {
   return Math.min(safeBase * Math.pow(2, safeAttempt - 1), safeMax);
 }
 
+function isGenerationCurrent(currentGeneration, operationGeneration) {
+  return currentGeneration === operationGeneration;
+}
+
 function canReconnect(state, options) {
   var settings = options || {};
 
@@ -21,4 +25,5 @@ function canReconnect(state, options) {
 module.exports = {
   getReconnectDelay,
   canReconnect,
+  isGenerationCurrent,
 };

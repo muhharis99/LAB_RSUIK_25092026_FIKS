@@ -86,6 +86,8 @@ var shuttingDown = false;
 var reconnectAt = null;
 var reconnectReason = null;
 var lastClientInitAt = 0;
+var lifecycleGeneration = 0;
+var activeLifecycleOperation = null;
 
 var config = {
   PORT: 9001,
@@ -105,6 +107,75 @@ function delay(ms) {
     setTimeout(resolve, ms);
   });
 }
+
+function mulaiOperasiLifecycle(nama, generation) {
+  var token = typeof generation === 'number' ? generation : ++lifecycleGeneration;
+  var resolveDone = null;
+  var done = new Promise(function (resolve) {
+    resolveDone = resolve;
+  });
+
+  var operation = {
+    name: nama,
+    generation: token,
+    done: done,
+    resolve: resolveDone,
+  };
+
+  activeLifecycleOperation = operation;
+  isResetting = true;
+
+  return operation;
+}
+
+function lifecycleMasihAktif(operation) {
+  return Boolean(
+    operation &&
+    reconnectPolicy.isGenerationCurrent(lifecycleGeneration, operation.generation) &&
+    !shuttingDown
+  );
+}
+
+function selesaikanOperasiLifecycle(operation) {
+  if (!operation) {
+    return;
+  }
+
+  if (activeLifecycleOperation === operation) {
+    activeLifecycleOperation = null;
+    isResetting = false;
+  }
+
+  if (typeof operation.resolve === 'function') {
+    operation.resolve();
+  }
+}
+
+function tungguPromiseDenganTimeout(promise, timeoutMs) {
+  return new Promise(function (resolve, reject) {
+    var timeoutTimer = setTimeout(function () {
+      resolve({ timedOut: true, value: null });
+    }, timeoutMs || 15000);
+
+    Promise.resolve(promise).then(function (value) {
+      clearTimeout(timeoutTimer);
+      resolve({ timedOut: false, value: value });
+    }).catch(function (error) {
+      clearTimeout(timeoutTimer);
+      reject(error);
+    });
+  });
+}
+
+async function tungguOperasiLifecycle(operation, timeoutMs) {
+  if (!operation || !operation.done) {
+    return true;
+  }
+
+  var hasil = await tungguPromiseDenganTimeout(operation.done, timeoutMs || 15000);
+  return !hasil.timedOut;
+}
+
 
 async function initializeClientWithTimeout(targetClient) {
   var timeoutTimer = null;
@@ -187,6 +258,7 @@ async function jalankanReconnectOtomatis() {
   }
 
   reconnectRunning = true;
+  var reconnectGeneration = lifecycleGeneration;
   var retryNeeded = false;
   var retryReason = reconnectReason || 'Pemulihan koneksi WhatsApp.';
   var reconnectClient = null;
@@ -203,9 +275,13 @@ async function jalankanReconnectOtomatis() {
       });
     }
 
+    if (!reconnectPolicy.isGenerationCurrent(lifecycleGeneration, reconnectGeneration) || shuttingDown || isResetting) {
+      return false;
+    }
+
     await delay(1500);
 
-    if (shuttingDown || isResetting) {
+    if (!reconnectPolicy.isGenerationCurrent(lifecycleGeneration, reconnectGeneration) || shuttingDown || isResetting) {
       return false;
     }
 
@@ -217,12 +293,29 @@ async function jalankanReconnectOtomatis() {
     console.log('🔄 Membuat ulang WhatsApp client menggunakan sesi LocalAuth yang tersimpan...');
     await initializeClientWithTimeout(nextClient);
 
+    if (!reconnectPolicy.isGenerationCurrent(lifecycleGeneration, reconnectGeneration) || shuttingDown || isResetting) {
+      if (client === nextClient) {
+        client = null;
+        clientReady = false;
+        await nextClient.destroy().catch(function () {});
+      }
+      return false;
+    }
+
     if (nextClient === client && currentState === 'RECONNECTING') {
       console.log('⏳ Client diinisialisasi; menunggu READY atau QR pairing.');
     }
 
     return true;
   } catch (error) {
+    if (!reconnectPolicy.isGenerationCurrent(lifecycleGeneration, reconnectGeneration)) {
+      if (reconnectClient && client === reconnectClient) {
+        client = null;
+        await reconnectClient.destroy().catch(function () {});
+      }
+      return false;
+    }
+
     if (reconnectClient && client === reconnectClient && currentState !== 'QR' && currentState !== 'AUTH_FAILURE') {
       client = null;
       await reconnectClient.destroy().catch(function () {});
@@ -239,6 +332,7 @@ async function jalankanReconnectOtomatis() {
     return false;
   } finally {
     if (
+      reconnectPolicy.isGenerationCurrent(lifecycleGeneration, reconnectGeneration) &&
       !clientReady &&
       currentState === 'DISCONNECTED' &&
       !shuttingDown &&
@@ -250,7 +344,7 @@ async function jalankanReconnectOtomatis() {
 
     reconnectRunning = false;
 
-    if (retryNeeded) {
+    if (retryNeeded && reconnectPolicy.isGenerationCurrent(lifecycleGeneration, reconnectGeneration) && !shuttingDown && !isResetting) {
       jadwalkanReconnect(retryReason);
     }
   }
@@ -545,11 +639,18 @@ function createClient() {
   return newClient;
 }
 
-async function waitUntilConnected(targetClient) {
+async function waitUntilConnected(targetClient, operationGeneration) {
   var activeClient = targetClient || client;
   var start = Date.now();
 
   while (Date.now() - start < config.READY_TIMEOUT) {
+    if (
+      typeof operationGeneration === 'number' &&
+      !reconnectPolicy.isGenerationCurrent(lifecycleGeneration, operationGeneration)
+    ) {
+      throw new Error('Proses koneksi dibatalkan oleh tindakan administrator.');
+    }
+
     if (activeClient !== client) {
       throw new Error('Client berubah saat proses koneksi berlangsung');
     }
@@ -568,6 +669,14 @@ async function waitUntilConnected(targetClient) {
 
     try {
       var state = await activeClient.getState();
+
+      if (
+        typeof operationGeneration === 'number' &&
+        !reconnectPolicy.isGenerationCurrent(lifecycleGeneration, operationGeneration)
+      ) {
+        throw new Error('Proses koneksi dibatalkan oleh tindakan administrator.');
+      }
+
       if (state === 'CONNECTED') {
         clientReady = true;
         currentState = 'READY';
@@ -609,38 +718,39 @@ async function initializeClient() {
 
 async function resetClient() {
   if (reconnectRunning) {
-    var reconnectStart = Date.now();
-
-    while (reconnectRunning && Date.now() - reconnectStart < config.READY_TIMEOUT * 2) {
-      await delay(500);
-    }
+    var reconnectStopped = await tungguReconnectBerjalan(config.READY_TIMEOUT * 2);
 
     if (clientReady || currentState === 'QR') {
       return true;
     }
 
-    if (reconnectRunning) {
+    if (!reconnectStopped) {
       throw new Error('Reconnect otomatis masih berjalan. Coba kembali setelah beberapa saat.');
     }
   }
 
   if (isResetting) {
-    console.log('🔄 Reset sudah berjalan, menunggu...');
+    var activeOperation = activeLifecycleOperation;
 
-    var start = Date.now();
-    while (isResetting && Date.now() - start < config.READY_TIMEOUT) {
-      await delay(1000);
+    if (activeOperation && activeOperation.name === 'LOGOUT') {
+      throw new Error('Logout & Ganti Nomor sedang berjalan. Tunggu sampai QR baru tersedia.');
     }
 
-    if (!clientReady && currentState !== 'QR') {
-      throw new Error('Client belum CONNECTED setelah reset sebelumnya');
+    var operationStopped = await tungguOperasiLifecycle(activeOperation, config.READY_TIMEOUT * 2);
+
+    if (clientReady || currentState === 'QR') {
+      return true;
     }
 
-    return;
+    if (!operationStopped || isResetting) {
+      throw new Error('Proses reset sebelumnya belum selesai. Coba kembali setelah beberapa saat.');
+    }
   }
 
   hapusJadwalReconnect();
-  isResetting = true;
+
+  var operation = mulaiOperasiLifecycle('RESET');
+  var operationGeneration = operation.generation;
   clientReady = false;
   currentState = 'RECONNECTING';
 
@@ -656,16 +766,30 @@ async function resetClient() {
       });
     }
 
+    if (!lifecycleMasihAktif(operation)) {
+      return false;
+    }
+
     await delay(1500);
 
-    if (shuttingDown) return false;
+    if (!lifecycleMasihAktif(operation)) {
+      return false;
+    }
 
     var nextClient = createClient();
     client = nextClient;
     lastClientInitAt = Date.now();
     await initializeClientWithTimeout(nextClient);
 
-    var connected = await waitUntilConnected(nextClient);
+    if (!lifecycleMasihAktif(operation)) {
+      if (client === nextClient) {
+        client = null;
+        await nextClient.destroy().catch(function () {});
+      }
+      return false;
+    }
+
+    var connected = await waitUntilConnected(nextClient, operationGeneration);
 
     if (connected) {
       reconnectAttempt = 0;
@@ -677,6 +801,10 @@ async function resetClient() {
 
     return true;
   } catch (error) {
+    if (!lifecycleMasihAktif(operation)) {
+      return false;
+    }
+
     clientReady = false;
     currentState = 'ERROR';
     lastError = error.message || String(error);
@@ -689,9 +817,10 @@ async function resetClient() {
 
     throw error;
   } finally {
-    isResetting = false;
+    var operationStillActive = lifecycleMasihAktif(operation);
+    selesaikanOperasiLifecycle(operation);
 
-    if (!clientReady && currentState !== 'QR' && currentState !== 'AUTH_FAILURE' && !shuttingDown) {
+    if (operationStillActive && !clientReady && currentState !== 'QR' && currentState !== 'AUTH_FAILURE' && !shuttingDown) {
       jadwalkanReconnect('Reset koneksi gagal; mencoba pemulihan otomatis.');
     }
   }
@@ -841,51 +970,26 @@ async function tungguReconnectBerjalan(timeoutMs) {
 
 async function requestNewQr() {
   if (clientReady) throw new Error('WhatsApp sudah READY. Logout akun saat ini untuk scan nomor baru.');
-  if (isResetting) throw new Error('Proses reset sedang berjalan.');
-  if (!await tungguReconnectBerjalan()) {
+
+  if (isResetting) {
+    var activeOperation = activeLifecycleOperation;
+
+    if (activeOperation && activeOperation.name === 'LOGOUT') {
+      throw new Error('Logout & Ganti Nomor sedang berjalan. QR baru akan muncul setelah proses selesai.');
+    }
+
+    throw new Error('Proses reset sedang berjalan.');
+  }
+
+  if (!await tungguReconnectBerjalan(15000)) {
     throw new Error('Reconnect otomatis masih berjalan. Coba kembali setelah beberapa saat.');
   }
 
   hapusJadwalReconnect();
-  isResetting = true;
+
+  var operation = mulaiOperasiLifecycle('NEW_QR');
   clientReady = false;
   currentState = 'STARTING';
-  qrDataUrl = null;
-
-  try {
-    var oldClient = client;
-    client = null;
-    if (oldClient) await oldClient.destroy().catch(function () {});
-    await delay(1000);
-
-    var nextClient = createClient();
-    client = nextClient;
-    lastClientInitAt = Date.now();
-    await initializeClientWithTimeout(nextClient);
-    return true;
-  } catch (error) {
-    currentState = 'ERROR';
-    lastError = error.message || String(error);
-    throw error;
-  } finally {
-    isResetting = false;
-
-    if (currentState === 'ERROR' && !clientReady && !shuttingDown) {
-      jadwalkanReconnect('Pembuatan QR baru gagal; mencoba inisialisasi ulang.');
-    }
-  }
-}
-
-async function logoutAndSwitchAccount() {
-  if (isResetting) throw new Error('Proses reset sedang berjalan.');
-  if (!await tungguReconnectBerjalan()) {
-    throw new Error('Reconnect otomatis masih berjalan. Coba kembali setelah beberapa saat.');
-  }
-
-  hapusJadwalReconnect();
-  isResetting = true;
-  clientReady = false;
-  currentState = 'LOGGING_OUT';
   qrDataUrl = null;
 
   var oldClient = client;
@@ -893,32 +997,137 @@ async function logoutAndSwitchAccount() {
 
   try {
     if (oldClient) {
-      await oldClient.logout().catch(function (error) {
-        lastError = error.message || String(error);
-      });
       await oldClient.destroy().catch(function () {});
     }
 
-    var authPath = path.join(__dirname, '.wwebjs_auth');
-    if (fs.existsSync(authPath)) fs.rmSync(authPath, { recursive: true, force: true });
+    if (!lifecycleMasihAktif(operation)) return false;
 
     await delay(1000);
-    currentState = 'STARTING';
+    if (!lifecycleMasihAktif(operation)) return false;
 
     var nextClient = createClient();
     client = nextClient;
     lastClientInitAt = Date.now();
     await initializeClientWithTimeout(nextClient);
 
-    return true;
+    return lifecycleMasihAktif(operation);
   } catch (error) {
+    if (!lifecycleMasihAktif(operation)) return false;
     currentState = 'ERROR';
     lastError = error.message || String(error);
     throw error;
   } finally {
-    isResetting = false;
+    var operationStillActive = lifecycleMasihAktif(operation);
+    selesaikanOperasiLifecycle(operation);
 
-    if (currentState === 'ERROR' && !clientReady && !shuttingDown) {
+    if (operationStillActive && currentState === 'ERROR' && !clientReady && !shuttingDown) {
+      jadwalkanReconnect('Pembuatan QR baru gagal; mencoba inisialisasi ulang.');
+    }
+  }
+}
+
+async function logoutAndSwitchAccount() {
+  if (shuttingDown) {
+    throw new Error('Gateway sedang dihentikan. Logout tidak dapat dilakukan saat shutdown.');
+  }
+
+  // Administrator logout has priority over a running reset or auto-reconnect.
+  // Advance the generation first so older operations stop at their next await.
+  var previousLifecycle = activeLifecycleOperation;
+  var logoutGeneration = ++lifecycleGeneration;
+  hapusJadwalReconnect();
+
+  reconnectAttempt = 0;
+  reconnectReason = null;
+  reconnectAt = null;
+  clientReady = false;
+  currentState = 'LOGGING_OUT';
+  qrDataUrl = null;
+
+  var operation = mulaiOperasiLifecycle('LOGOUT', logoutGeneration);
+  var oldClient = client;
+  client = null;
+
+  try {
+    if (oldClient) {
+      // Destroying the active browser also interrupts an initialize() call
+      // owned by the reset/reconnect operation that this logout supersedes.
+      var logoutResult = await tungguPromiseDenganTimeout(
+        oldClient.logout().catch(function (error) {
+          lastError = error.message || String(error);
+        }),
+        5000
+      );
+
+      if (logoutResult.timedOut) {
+        console.warn('⚠️ Logout WhatsApp melewati 5 detik; client akan ditutup paksa.');
+      }
+
+      await oldClient.destroy().catch(function (error) {
+        console.warn('⚠️ Gagal menutup client lama saat logout:', error.message);
+      });
+    }
+
+    if (
+      previousLifecycle &&
+      previousLifecycle !== operation &&
+      !await tungguOperasiLifecycle(previousLifecycle, 15000)
+    ) {
+      throw new Error('Proses reset sebelumnya belum berhenti. Tunggu beberapa detik, lalu tekan Logout & Ganti Nomor kembali.');
+    }
+
+    if (!await tungguReconnectBerjalan(15000)) {
+      throw new Error('Proses reconnect lama belum berhenti. Tunggu beberapa detik, lalu tekan Logout & Ganti Nomor kembali.');
+    }
+
+    if (!lifecycleMasihAktif(operation)) {
+      return false;
+    }
+
+    var authPath = path.join(__dirname, '.wwebjs_auth');
+
+    if (fs.existsSync(authPath)) {
+      fs.rmSync(authPath, { recursive: true, force: true });
+    }
+
+    await delay(1000);
+
+    if (!lifecycleMasihAktif(operation)) {
+      return false;
+    }
+
+    currentState = 'STARTING';
+
+    var nextClient = createClient();
+    client = nextClient;
+    lastClientInitAt = Date.now();
+
+    await initializeClientWithTimeout(nextClient);
+
+    if (!lifecycleMasihAktif(operation)) {
+      if (client === nextClient) {
+        client = null;
+        await nextClient.destroy().catch(function () {});
+      }
+      return false;
+    }
+
+    console.log('✅ Sesi akun lama dihapus. Menunggu QR untuk nomor WhatsApp pengganti.');
+    return true;
+  } catch (error) {
+    if (!lifecycleMasihAktif(operation)) {
+      return false;
+    }
+
+    currentState = 'ERROR';
+    clientReady = false;
+    lastError = error.message || String(error);
+    throw error;
+  } finally {
+    var operationStillActive = lifecycleMasihAktif(operation);
+    selesaikanOperasiLifecycle(operation);
+
+    if (operationStillActive && currentState === 'ERROR' && !clientReady && !shuttingDown) {
       jadwalkanReconnect('Inisialisasi akun pengganti gagal.');
     }
   }
