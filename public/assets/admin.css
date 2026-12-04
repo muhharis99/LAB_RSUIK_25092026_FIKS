@@ -1687,3 +1687,77 @@
         justify-content: flex-start;
       }
     }
+
+
+    .topbar-logo {
+      position: absolute;
+      top: 50%;
+      left: 14px;
+      z-index: 1;
+      width: 46px;
+      height: 46px;
+      transform: translateY(-50%);
+      object-fit: contain;
+      object-position: center;
+    }
+    .topbar .page-title {
+      padding: 0 62px;
+    }
+    @media (max-width: 900px) {
+      .topbar-logo {
+        left: 10px;
+        width: 40px;
+        height: 40px;
+      }
+      .topbar .page-title {
+        padding-right: 52px;
+        padding-left: 52px;
+        font-size: 21px;
+      }
+    }
+    @media (max-width: 680px) {
+      .app-shell.login-mode .topbar {
+        min-height: 62px;
+        padding: 10px 8px;
+      }
+      .app-shell.login-mode .topbar-logo {
+        left: 8px;
+        width: 36px;
+        height: 36px;
+      }
+      .app-shell.login-mode .page-title {
+        padding-right: 38px;
+        padding-left: 44px;
+        font-size: 18px;
+        text-align: left;
+      }
+      .app-shell.dashboard-mode .topbar {
+        min-height: 76px;
+        padding: 12px 8px 23px;
+      }
+      .app-shell.dashboard-mode .topbar-logo {
+        top: 25px;
+        left: 8px;
+        width: 36px;
+        height: 36px;
+        transform: none;
+      }
+      .app-shell.dashboard-mode .page-title {
+        padding: 0 0 0 46px;
+        font-size: 17px;
+        text-align: left;
+      }
+    }
+    @media (max-width: 420px) {
+      .app-shell.login-mode .topbar-logo {
+        width: 32px;
+        height: 32px;
+      }
+      .app-shell.login-mode .page-title {
+        padding-left: 40px;
+        font-size: 16px;
+      }
+      .app-shell.dashboard-mode .page-title {
+        font-size: 15px;
+      }
+    }
