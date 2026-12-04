@@ -112,18 +112,27 @@ cp .env.example .env
 nano .env
 ```
 
-Isi nilai rahasia untuk dashboard. Contoh:
+Atur dua akun dashboard pada file `.env` di server. Password hanya disimpan di server dan tidak dimasukkan ke repository:
 
 ```dotenv
 PORT=9001
 HOST=0.0.0.0
 GATEWAY_ADMIN_ENABLED=true
-GATEWAY_ADMIN_USER=admin
-GATEWAY_ADMIN_PASSWORD=GANTI_DENGAN_PASSWORD_PANJANG_DAN_UNIK
+
+GATEWAY_ADMIN_LAB_USER=LAB
+GATEWAY_ADMIN_LAB_PASSWORD=ISI_PASSWORD_LAB
+
+GATEWAY_ADMIN_EDP_USER=EDP
+GATEWAY_ADMIN_EDP_PASSWORD=ISI_PASSWORD_EDP_YANG_KUAT
+
 GATEWAY_ADMIN_TOKEN=
 ```
 
-Jangan memakai password contoh/placeholder untuk server operasional. Simpan file `.env` dan jangan commit ke Git.
+Hak akses:
+- **LAB**: Data Gateway, Pengaturan Pairing WhatsApp, dan Riwayat Pengiriman. Termasuk aksi QR, restart/logout pairing, serta pengelolaan catatan riwayat.
+- **EDP**: akses penuh ke seluruh tab, termasuk Diagnostik Gateway dan Integrasi Laboratorium/uji coba kirim.
+
+Kode masih mendukung `GATEWAY_ADMIN_USER` dan `GATEWAY_ADMIN_PASSWORD` sebagai alias lama untuk akun LAB, tetapi utamakan variabel khusus `GATEWAY_ADMIN_LAB_*` dan `GATEWAY_ADMIN_EDP_*`. Jangan memakai placeholder untuk server operasional. Simpan file `.env` dan jangan commit ke Git.
 
 ### 4. Periksa sintaks konfigurasi
 
@@ -319,8 +328,9 @@ Pada Node.js, pola yang sama diterapkan sejauh sesuai dengan CommonJS dan Expres
 
 1. Pastikan proses `node server.js` berjalan.
 2. Buka `http://SERVER_IP:9001/admin` dari browser klien yang dapat menjangkau server.
-3. Login dengan `GATEWAY_ADMIN_USER` dan `GATEWAY_ADMIN_PASSWORD` dari environment proses.
-4. Dashboard menampilkan status koneksi, nomor dan nama akun bila tersedia, QR pairing, waktu QR/koneksi, dan error terakhir.
+3. Login dengan akun **LAB** atau **EDP** sesuai peran yang diberikan.
+4. Dashboard memuat menu sesuai peran login. Server juga memeriksa peran pada endpoint; menyembunyikan tab di browser bukan satu-satunya lapisan pengamanan.
+5. Dashboard menampilkan status koneksi, nomor dan nama akun bila tersedia, QR pairing, waktu QR/koneksi, dan error terakhir.
 5. Jika QR tersedia, buka WhatsApp pada ponsel: **Settings/Pengaturan → Linked devices/Perangkat tertaut → Link a device/Tautkan perangkat**, lalu scan QR.
 6. Tunggu status menjadi `READY`. Status ini menunjukkan client WhatsApp siap digunakan oleh kode gateway.
 
