@@ -134,4 +134,10 @@ assert.ok(server.includes('shutdownWhatsApp'), 'HTTP server shutdown must stop t
 assert.ok(adminScript.includes("state === 'RECONNECTING'"), 'Dashboard must explain automatic reconnect state.');
 assert.ok(adminScript.includes('data.reconnectAttempt'), 'Dashboard must show reconnect attempt count.');
 
+
+assert.ok(gateway.includes('async function initializeClientWithTimeout(targetClient)'), 'Client initialization must have a timeout so the reconnect supervisor cannot hang indefinitely.');
+assert.ok(gateway.includes("retryNeeded = true;") && gateway.includes("currentState === 'DISCONNECTED'"), 'A client that disconnects during initialization must be scheduled for another retry.');
+assert.ok(gateway.includes("new Date(Date.now() + waitMs).toISOString()"), 'Reconnect status must expose the next retry time.');
+assert.ok(gateway.includes("WATCHDOG_INTERVAL_MS: 15000") && gateway.includes("getState()"), 'Watchdog must periodically inspect the real WhatsApp client state.');
+
 console.log('Admin dashboard contracts passed.');
