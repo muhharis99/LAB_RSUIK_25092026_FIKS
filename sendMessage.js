@@ -7,6 +7,7 @@ var qrcodeTerminal = require('qrcode-terminal');
 var QRCode = require('qrcode');
 var sendHistory = require('./sendHistory');
 var reconnectPolicy = require('./reconnectPolicy');
+var clientLifecycle = require('./clientLifecycle');
 
 /**
  * whatsapp-web.js 1.34.7 currently has a media-send regression where the
@@ -88,6 +89,8 @@ var reconnectReason = null;
 var lastClientInitAt = 0;
 var lifecycleGeneration = 0;
 var activeLifecycleOperation = null;
+var activeDeliveryCount = 0;
+var restartRequested = false;
 
 var config = {
   PORT: 9001,
@@ -100,6 +103,9 @@ var config = {
   RECONNECT_BASE_DELAY_MS: 5000,
   RECONNECT_MAX_DELAY_MS: 60000,
   WATCHDOG_INTERVAL_MS: 15000,
+  RESTART_SEND_DRAIN_TIMEOUT_MS: 20000,
+  CLIENT_DESTROY_TIMEOUT_MS: 8000,
+  CLIENT_FORCE_TERMINATE_TIMEOUT_MS: 4000,
 };
 
 function delay(ms) {
@@ -107,6 +113,84 @@ function delay(ms) {
     setTimeout(resolve, ms);
   });
 }
+
+async function tungguPengirimanAktif(timeoutMs) {
+  var start = Date.now();
+  var timeout = timeoutMs || config.RESTART_SEND_DRAIN_TIMEOUT_MS;
+
+  if (activeDeliveryCount === 0) {
+    return true;
+  }
+
+  console.log(
+    '⏳ Menunggu ' + activeDeliveryCount +
+    ' pengiriman aktif selesai sebelum restart WhatsApp...'
+  );
+
+  while (activeDeliveryCount > 0 && Date.now() - start < timeout) {
+    await delay(250);
+  }
+
+  if (activeDeliveryCount > 0) {
+    var error = new Error(
+      'Masih ada ' + activeDeliveryCount +
+      ' pengiriman yang aktif. Restart dibatalkan agar pesan tidak terputus. Tunggu pengiriman selesai, lalu coba lagi.'
+    );
+    error.code = 'SEND_IN_PROGRESS';
+    throw error;
+  }
+
+  console.log('✅ Semua pengiriman selesai. Gateway siap mereset koneksi WhatsApp.');
+  return true;
+}
+
+async function tutupClientWhatsApp(targetClient, label) {
+  if (!targetClient) {
+    return { method: 'no-client' };
+  }
+
+  console.log('🔒 Menutup client WhatsApp lama (' + (label || 'lifecycle') + ')...');
+
+  var result = await clientLifecycle.destroyClientSafely(targetClient, {
+    label: label || 'WhatsApp client',
+    destroyTimeoutMs: config.CLIENT_DESTROY_TIMEOUT_MS,
+    terminateTimeoutMs: config.CLIENT_FORCE_TERMINATE_TIMEOUT_MS,
+    killTimeoutMs: config.CLIENT_FORCE_TERMINATE_TIMEOUT_MS,
+  });
+
+  console.log(
+    '✅ Client WhatsApp lama ditutup (' + result.method +
+    (result.browserPid ? ', Chromium PID ' + result.browserPid : '') + ').'
+  );
+
+  return result;
+}
+
+async function jalankanPengirimanAktif(jenis, callback) {
+  if (restartRequested) {
+    var restartError = new Error('Gateway sedang memulai restart WhatsApp. Coba kirim kembali setelah status READY.');
+    restartError.code = 'GATEWAY_RESTARTING';
+    throw restartError;
+  }
+
+  if (shuttingDown) {
+    var shutdownError = new Error('Gateway sedang dihentikan. Pengiriman baru ditolak.');
+    shutdownError.code = 'GATEWAY_STOPPING';
+    throw shutdownError;
+  }
+
+  activeDeliveryCount++;
+
+  console.log('📨 Pengiriman ' + jenis + ' dimulai. Pengiriman aktif: ' + activeDeliveryCount + '.');
+
+  try {
+    return await callback();
+  } finally {
+    activeDeliveryCount = Math.max(0, activeDeliveryCount - 1);
+    console.log('📨 Pengiriman ' + jenis + ' selesai. Pengiriman aktif: ' + activeDeliveryCount + '.');
+  }
+}
+
 
 function mulaiOperasiLifecycle(nama, generation) {
   var token = typeof generation === 'number' ? generation : ++lifecycleGeneration;
@@ -270,9 +354,7 @@ async function jalankanReconnectOtomatis() {
     currentState = 'RECONNECTING';
 
     if (oldClient) {
-      await oldClient.destroy().catch(function (error) {
-        console.warn('⚠️ Destroy client lama saat reconnect:', error.message);
-      });
+      await tutupClientWhatsApp(oldClient, 'automatic reconnect');
     }
 
     if (!reconnectPolicy.isGenerationCurrent(lifecycleGeneration, reconnectGeneration) || shuttingDown || isResetting) {
@@ -297,7 +379,7 @@ async function jalankanReconnectOtomatis() {
       if (client === nextClient) {
         client = null;
         clientReady = false;
-        await nextClient.destroy().catch(function () {});
+        await tutupClientWhatsApp(nextClient, 'cancelled reconnect client');
       }
       return false;
     }
@@ -311,7 +393,7 @@ async function jalankanReconnectOtomatis() {
     if (!reconnectPolicy.isGenerationCurrent(lifecycleGeneration, reconnectGeneration)) {
       if (reconnectClient && client === reconnectClient) {
         client = null;
-        await reconnectClient.destroy().catch(function () {});
+        await tutupClientWhatsApp(reconnectClient, 'failed reconnect client');
       }
       return false;
     }
@@ -716,7 +798,7 @@ async function initializeClient() {
   }
 }
 
-async function resetClient() {
+async function resetClientInternal() {
   if (reconnectRunning) {
     var reconnectStopped = await tungguReconnectBerjalan(config.READY_TIMEOUT * 2);
 
@@ -761,9 +843,7 @@ async function resetClient() {
 
   try {
     if (oldClient) {
-      await oldClient.destroy().catch(function (error) {
-        console.log('ℹ️ destroy error (diabaikan):', error.message);
-      });
+      await tutupClientWhatsApp(oldClient, 'manual restart');
     }
 
     if (!lifecycleMasihAktif(operation)) {
@@ -812,7 +892,7 @@ async function resetClient() {
     if (client && !clientReady) {
       var failedClient = client;
       client = null;
-      await failedClient.destroy().catch(function () {});
+      await tutupClientWhatsApp(failedClient, 'failed reset client');
     }
 
     throw error;
@@ -997,7 +1077,7 @@ async function requestNewQr() {
 
   try {
     if (oldClient) {
-      await oldClient.destroy().catch(function () {});
+      await tutupClientWhatsApp(oldClient, 'new QR pairing');
     }
 
     if (!lifecycleMasihAktif(operation)) return false;
@@ -1063,9 +1143,7 @@ async function logoutAndSwitchAccount() {
         console.warn('⚠️ Logout WhatsApp melewati 5 detik; client akan ditutup paksa.');
       }
 
-      await oldClient.destroy().catch(function (error) {
-        console.warn('⚠️ Gagal menutup client lama saat logout:', error.message);
-      });
+      await tutupClientWhatsApp(oldClient, 'logout and switch number');
     }
 
     if (
@@ -1133,6 +1211,27 @@ async function logoutAndSwitchAccount() {
   }
 }
 
+async function resetClient(options) {
+  var resetOptions = options || {};
+
+  if (resetOptions.skipSendDrain === true) {
+    return resetClientInternal();
+  }
+
+  if (restartRequested) {
+    throw new Error('Restart WhatsApp sudah diminta dan sedang berjalan.');
+  }
+
+  restartRequested = true;
+
+  try {
+    await tungguPengirimanAktif(config.RESTART_SEND_DRAIN_TIMEOUT_MS);
+    return await resetClientInternal();
+  } finally {
+    restartRequested = false;
+  }
+}
+
 async function restartConnection() {
   await resetClient();
   return true;
@@ -1142,6 +1241,7 @@ async function shutdownWhatsApp() {
   if (shuttingDown) return true;
 
   shuttingDown = true;
+  restartRequested = true;
   hapusJadwalReconnect();
 
   if (watchdogTimer) {
@@ -1152,13 +1252,17 @@ async function shutdownWhatsApp() {
   clientReady = false;
   currentState = 'STOPPING';
 
+  try {
+    await tungguPengirimanAktif(10000);
+  } catch (error) {
+    console.warn('⚠️ Shutdown melanjutkan penutupan setelah batas drain pengiriman: ' + error.message);
+  }
+
   var oldClient = client;
   client = null;
 
   if (oldClient) {
-    await oldClient.destroy().catch(function (error) {
-      console.warn('⚠️ Gagal menutup WhatsApp client saat shutdown:', error.message);
-    });
+    await tutupClientWhatsApp(oldClient, 'system shutdown');
   }
 
   currentState = 'STOPPED';
@@ -1204,7 +1308,7 @@ function siapkanFileUji(file, allowedMimeTypes, maxBytes, jenisFile) {
   };
 }
 
-async function sendTestMessage(number, payload, onProgress) {
+async function sendTestMessageInternal(number, payload, onProgress) {
   var intl = normalizeNumber(number);
   var testPayload = payload || {};
   var textMessage = String(testPayload.text || '').trim();
@@ -1339,7 +1443,7 @@ async function sendTestMessage(number, payload, onProgress) {
   };
 }
 
-async function sendMessage(numbers, message) {
+async function sendMessageInternal(numbers, message) {
   if (!numbers || !String(message || '').trim()) {
     throw new Error('numbers dan message wajib diisi');
   }
@@ -1456,7 +1560,7 @@ async function sendMessage(numbers, message) {
           }
 
           try {
-            await resetClient();
+            await resetClient({ skipSendDrain: true });
           } catch (resetErr) {
             console.error('❌ Reset gagal:', resetErr.message);
 
@@ -1515,6 +1619,18 @@ async function sendMessage(numbers, message) {
   return results;
 }
 
+async function sendTestMessage(number, payload, onProgress) {
+  return jalankanPengirimanAktif('uji coba', function () {
+    return sendTestMessageInternal(number, payload, onProgress);
+  });
+}
+
+async function sendMessage(numbers, message) {
+  return jalankanPengirimanAktif('laboratorium', function () {
+    return sendMessageInternal(numbers, message);
+  });
+}
+
 // Start WhatsApp and the automatic reconnect supervisor when this module loads.
 client = createClient();
 lastClientInitAt = Date.now();
@@ -1528,7 +1644,7 @@ initializeClientWithTimeout(client).catch(async function (error) {
   lastError = error.message || String(error);
 
   if (failedClient) {
-    await failedClient.destroy().catch(function () {});
+    await tutupClientWhatsApp(failedClient, 'initialization failure');
   }
 
   console.error('❌ Initialisasi WhatsApp gagal:', error.message);
