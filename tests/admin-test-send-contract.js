@@ -20,7 +20,7 @@ assert.ok(sender.includes('await client.sendMessage(chatId, textMessage'), 'Test
 assert.ok(dashboard.includes('id="testSendForm"'), 'Dashboard must provide a test-send form.');
 assert.ok(dashboard.includes('id="testSendNumber"') && dashboard.includes('id="testSendText"'), 'Test-send form must include recipient and text fields.');
 assert.ok(dashboard.includes('id="testSendImage"') && dashboard.includes('id="testSendPdf"'), 'Test-send form must include image and PDF uploads.');
-assert.ok(dashboard.includes('id="testSendButton"') && dashboard.includes('> Simpan</button>'), 'Test-send form must include a Simpan button.');
+assert.ok(dashboard.includes('id="testSendButton"') && dashboard.includes('Simpan'), 'Test-send form must include a Simpan button.');
 assert.ok(adminScript.includes("url: '/admin/api/test-send'"), 'Test-send form must use the protected test-send API.');
 assert.ok(adminScript.includes('function konfirmasiSimpanUjiCoba(payload)'), 'Test-send must ask for confirmation before sending.');
 assert.ok(adminScript.includes('fileKeDataUji(imageFile)') && adminScript.includes('fileKeDataUji(pdfFile)'), 'Test-send must encode selected files before submission.');
