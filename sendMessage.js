@@ -585,9 +585,14 @@ async function sendTestMessage(number, payload, onProgress) {
       onProgress('TEXT_SENDING', 'Mengirim pesan teks ke ' + nomorMask + '.');
     }
 
-    await client.sendMessage(chatId, textMessage, {
-      sendSeen: false,
-    });
+    try {
+      await client.sendMessage(chatId, textMessage, {
+        sendSeen: false,
+      });
+    } catch (sendError) {
+      sendError.sentTypes = sentTypes.slice();
+      throw sendError;
+    }
 
     sentTypes.push('text');
 
@@ -607,11 +612,16 @@ async function sendTestMessage(number, payload, onProgress) {
       onProgress('IMAGE_SENDING', 'Mengirim gambar ' + imageFile.name + '.');
     }
 
-    await client.sendMessage(chatId, imageMedia, {
-      caption: String(testPayload.image.caption || '').substring(0, 1000),
-      sendSeen: false,
-      sendMediaAsDocument: false,
-    });
+    try {
+      await client.sendMessage(chatId, imageMedia, {
+        caption: String(testPayload.image.caption || '').substring(0, 1000),
+        sendSeen: false,
+        sendMediaAsDocument: false,
+      });
+    } catch (sendError) {
+      sendError.sentTypes = sentTypes.slice();
+      throw sendError;
+    }
 
     sentTypes.push('image');
 
@@ -631,11 +641,16 @@ async function sendTestMessage(number, payload, onProgress) {
       onProgress('PDF_SENDING', 'Mengirim dokumen PDF ' + pdfFile.name + '.');
     }
 
-    await client.sendMessage(chatId, pdfMedia, {
-      caption: String(testPayload.pdf.caption || '').substring(0, 1000),
-      sendSeen: false,
-      sendMediaAsDocument: true,
-    });
+    try {
+      await client.sendMessage(chatId, pdfMedia, {
+        caption: String(testPayload.pdf.caption || '').substring(0, 1000),
+        sendSeen: false,
+        sendMediaAsDocument: true,
+      });
+    } catch (sendError) {
+      sendError.sentTypes = sentTypes.slice();
+      throw sendError;
+    }
 
     sentTypes.push('pdf');
 
