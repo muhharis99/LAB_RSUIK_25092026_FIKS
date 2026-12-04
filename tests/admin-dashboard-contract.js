@@ -9,6 +9,9 @@ var dashboard = fs.readFileSync('public/admin.html', 'utf8');
 var adminCss = fs.readFileSync('public/assets/admin.css', 'utf8');
 var adminScript = fs.readFileSync('public/assets/admin.js', 'utf8');
 var sendHistory = fs.readFileSync('sendHistory.js', 'utf8');
+var adminAccess = fs.readFileSync('adminAccess.js', 'utf8');
+var envExample = fs.readFileSync('.env.example', 'utf8');
+var adminAccess = fs.readFileSync('adminAccess.js', 'utf8');
 
 assert.match(server, /app\.post\('\/send'/, 'Existing PDF /send endpoint must remain.');
 assert.match(server, /process\.env\.PORT \|\| 9001/, 'Default gateway port must be 9001.');
@@ -214,5 +217,22 @@ assert.ok(adminScript.includes("type: 'DELETE'"), 'Frontend delete action must c
 assert.ok(adminScript.includes('Hapus riwayat pengiriman?') && adminScript.includes('Ya, Hapus'), 'History deletion must require explicit confirmation.');
 assert.ok(adminScript.includes('Pesan WhatsApp yang sudah terkirim tidak ditarik kembali.'), 'Delete confirmation must clarify that sent WhatsApp messages are not recalled.');
 assert.ok(adminCss.includes('.btn-delete-history') && adminCss.includes('.history-action-buttons'), 'Delete action must use the compact RSUIK button styling.');
+
+
+assert.ok(server.includes("var adminAccounts = adminAccess.createAccounts(process.env);"), 'Dashboard must load separate LAB and EDP credentials.');
+assert.ok(server.includes("app.get('/admin/api/session', requireAdmin"), 'Dashboard session endpoint must return the authenticated role.');
+assert.ok(server.includes('function requireFullAdmin(req, res, next)'), 'Backend must provide a full-access authorization guard.');
+assert.ok(server.includes("app.post('/admin/api/test-send', requireFullAdmin"), 'Test-send integration must be restricted to EDP.');
+assert.ok(server.includes("adminAccess.permissionsFor(identity.role)"), 'Login response must include role-based permissions.');
+assert.ok(server.includes("sessions.set(token, session);") && server.includes('role: identity.role'), 'Admin sessions must retain the authenticated role.');
+assert.ok(adminAccess.includes("role: 'LAB'") && adminAccess.includes("role: 'EDP'"), 'Credential provider must distinguish LAB and EDP roles.');
+assert.ok(adminScript.includes('function terapkanHakAksesAdmin(admin)'), 'Dashboard must apply menu visibility based on the authenticated role.');
+assert.ok(adminScript.includes("$('#tabDiagnostic, #panelDiagnostic, #tabIntegration, #panelIntegration')"), 'LAB must not see Diagnostics and Integration tabs/panels.');
+assert.ok(adminScript.includes('function bolehMembukaPanel(targetPanel)'), 'Frontend tab handler must enforce the role-specific panel allowlist.');
+assert.ok(adminScript.includes("url: '/admin/api/session'"), 'Page reload must restore the authenticated role from the session endpoint.');
+assert.ok(adminScript.includes('response.admin'), 'Login must use the role returned by the server.');
+assert.ok(adminCss.includes('.tabs.tabs-lab') && adminCss.includes('repeat(3, minmax(0, 1fr))'), 'LAB navigation must lay out exactly three allowed menu buttons.');
+assert.ok(dashboard.includes('id="gatewayTabs"'), 'Gateway tab container must support role-specific navigation layout.');
+assert.ok(envExample.includes('GATEWAY_ADMIN_LAB_PASSWORD=') && envExample.includes('GATEWAY_ADMIN_EDP_PASSWORD='), 'Environment example must document both role passwords without hardcoding live credentials.');
 
 console.log('Admin dashboard contracts passed.');
