@@ -296,6 +296,8 @@ Informasi yang ditampilkan:
 
 Tahapan yang dicatat meliputi permintaan diterima, pengambilan PDF, PDF berhasil diunduh, penerima WhatsApp ditemukan, retry ketika terjadi gangguan protokol, dan hasil akhir pengiriman. Riwayat diperbarui otomatis saat tab terbuka dan dapat dicari, diurutkan, serta dipaginasi melalui DataTables.
 
+Administrator dapat menghapus satu catatan melalui tombol **Hapus** pada kolom Aksi. Penghapusan meminta konfirmasi SweetAlert, hanya berlaku untuk catatan berstatus akhir (`SENT`, `FAILED`, atau `PARTIAL`), serta ditolak untuk pengiriman yang masih berlangsung. Penghapusan hanya menghapus catatan dari `data/send-history.json`; tidak menghapus file PDF sumber dan tidak membatalkan pesan WhatsApp yang sudah terkirim. Endpoint `DELETE /admin/api/send-history/:id` dilindungi sesi admin.
+
 Penyimpanan memakai file lokal `data/send-history.json` pada server gateway (bukan tabel database). Maksimal 1.000 catatan terbaru disimpan secara default; jumlahnya dapat diubah melalui `SEND_HISTORY_MAX_RECORDS`. File riwayat tidak masuk Git. Nomor tujuan disamarkan dan isi pesan/caption tidak disimpan. Endpoint pembacaan riwayat `GET /admin/api/send-history` dilindungi autentikasi administrator.
 
 Riwayat mulai tercatat setelah fitur ini dipasang. Pengiriman yang terjadi sebelum pemasangan tidak dapat ditampilkan secara retroaktif karena sebelumnya hanya dicetak ke terminal.

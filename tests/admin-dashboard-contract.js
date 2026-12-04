@@ -203,4 +203,16 @@ assert.ok(gateway.includes("CLIENT_DESTROY_TIMEOUT_MS: 8000"), 'Browser destruct
 assert.ok(server.includes("error.code === 'SEND_IN_PROGRESS' ? 409 : 500"), 'Restart endpoint must report active-delivery conflicts clearly.');
 assert.ok(server.includes('Pengiriman aktif telah selesai'), 'Restart endpoint must report the send-drain behavior.');
 
+
+assert.match(server, /app\.delete\('\/admin\/api\/send-history\/:id', requireAdmin/, 'Deleting a history record must require an admin session.');
+assert.ok(server.includes("sendHistory.hapusRiwayat(recordId)"), 'History delete route must use the persistent history repository.');
+assert.ok(server.includes("result.status === 'IN_PROGRESS'"), 'History delete route must refuse records that are still being processed.');
+assert.ok(sendHistory.includes('function hapusRiwayat(recordId)'), 'History storage must expose a single-record delete operation.');
+assert.ok(sendHistory.includes("var statusAkhir = ['SENT', 'FAILED', 'PARTIAL']"), 'Only completed history records may be deleted.');
+assert.ok(adminScript.includes('btn-delete-history'), 'History table must provide a delete action on each completed row.');
+assert.ok(adminScript.includes("type: 'DELETE'"), 'Frontend delete action must call the DELETE endpoint.');
+assert.ok(adminScript.includes('Hapus riwayat pengiriman?') && adminScript.includes('Ya, Hapus'), 'History deletion must require explicit confirmation.');
+assert.ok(adminScript.includes('Pesan WhatsApp yang sudah terkirim tidak ditarik kembali.'), 'Delete confirmation must clarify that sent WhatsApp messages are not recalled.');
+assert.ok(adminCss.includes('.btn-delete-history') && adminCss.includes('.history-action-buttons'), 'Delete action must use the compact RSUIK button styling.');
+
 console.log('Admin dashboard contracts passed.');

@@ -142,6 +142,42 @@ function selesaikanRiwayat(recordId, status, message) {
   return tambahLangkah(recordId, status, message);
 }
 
+function hapusRiwayat(recordId) {
+  var id = String(recordId || '').trim();
+
+  if (!/^[a-f0-9]{32}$/i.test(id)) {
+    return { status: 'NOT_FOUND' };
+  }
+
+  var records = bacaRiwayat();
+  var index = records.findIndex(function (record) {
+    return record.id === id;
+  });
+
+  if (index === -1) {
+    return { status: 'NOT_FOUND' };
+  }
+
+  var record = records[index];
+  var status = String(record.status || '').toUpperCase();
+  var statusAkhir = ['SENT', 'FAILED', 'PARTIAL'];
+
+  if (statusAkhir.indexOf(status) === -1) {
+    return {
+      status: 'IN_PROGRESS',
+      currentStatus: status || 'PROCESSING',
+    };
+  }
+
+  records.splice(index, 1);
+  simpanRiwayat(records);
+
+  return {
+    status: 'DELETED',
+    id: id,
+  };
+}
+
 function ambilRiwayat(limit) {
   var records = bacaRiwayat();
   var jumlah = parseInt(limit, 10);
@@ -159,6 +195,7 @@ module.exports = {
   buatRiwayat,
   tambahLangkah,
   selesaikanRiwayat,
+  hapusRiwayat,
   ambilRiwayat,
   samarkanNomor,
 };

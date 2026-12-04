@@ -174,6 +174,48 @@ app.get('/admin/api/send-history', requireAdmin, function (req, res) {
   }
 });
 
+app.delete('/admin/api/send-history/:id', requireAdmin, function (req, res) {
+  var recordId = String(req.params.id || '');
+
+  if (!/^[a-f0-9]{32}$/i.test(recordId)) {
+    return res.status(400).json({
+      success: false,
+      message: 'ID riwayat tidak valid.',
+    });
+  }
+
+  try {
+    var result = sendHistory.hapusRiwayat(recordId);
+
+    if (result.status === 'NOT_FOUND') {
+      return res.status(404).json({
+        success: false,
+        message: 'Riwayat tidak ditemukan atau sudah dihapus.',
+      });
+    }
+
+    if (result.status === 'IN_PROGRESS') {
+      return res.status(409).json({
+        success: false,
+        message: 'Riwayat masih dalam proses pengiriman dan belum dapat dihapus.',
+      });
+    }
+
+    res.set('Cache-Control', 'no-store');
+    return res.json({
+      success: true,
+      message: 'Riwayat pengiriman berhasil dihapus.',
+      id: result.id,
+    });
+  } catch (error) {
+    console.error('Gagal menghapus riwayat pengiriman:', error.message);
+    return res.status(500).json({
+      success: false,
+      message: 'Riwayat pengiriman gagal dihapus.',
+    });
+  }
+});
+
 app.post('/admin/api/test-send', requireAdmin, async function (req, res) {
   var { number, text, image, pdf } = req.body || {};
   var contentTypes = [];

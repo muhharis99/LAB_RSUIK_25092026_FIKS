@@ -1088,6 +1088,35 @@
       background: #fbe4e4;
       color: #9b2f2f;
     }
+    .history-action-buttons {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .btn-delete-history {
+      padding: 5px 8px;
+      border: 1px solid #e2a1a1;
+      background: #fff;
+      color: #b43f3f;
+      font-size: 11px;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+    .btn-delete-history:hover:not(:disabled),
+    .btn-delete-history:focus:not(:disabled) {
+      border-color: #c94b4b;
+      background: #fff2f2;
+      color: #a52f2f;
+    }
+    .btn-delete-history:disabled {
+      border-color: #ddd;
+      background: #f6f6f6;
+      color: #aaa;
+      cursor: not-allowed;
+      opacity: .65;
+    }
     .history-detail-header {
       display: grid;
       gap: 7px;
