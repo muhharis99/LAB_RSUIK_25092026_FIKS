@@ -645,7 +645,7 @@ jQuery(function ($) {
             .removeClass('dashboard-mode')
             .addClass('login-mode');
 
-        $('#pageTitle').text('RME');
+        $('#pageTitle').text('WhatsApp Gateway Laboratorium');
         $('#headerWelcome').addClass('hidden');
         $('#adminLogoutSide').addClass('hidden');
 
@@ -671,7 +671,7 @@ jQuery(function ($) {
             .removeClass('login-mode')
             .addClass('dashboard-mode');
 
-        $('#pageTitle').text('Pengelolaan Gateway WhatsApp Laboratorium');
+        $('#pageTitle').text('WhatsApp Gateway Laboratorium');
         $('#headerWelcome').removeClass('hidden');
         $('#adminLogoutSide').removeClass('hidden');
         $('#loginArea').addClass('hidden');
