@@ -157,4 +157,13 @@ assert.ok(adminScript.includes("replace(/^Pesan teks,?\\s*/i"), 'Test file label
 assert.ok(adminCss.includes('min-width: 760px;') && adminCss.includes('table-layout: fixed;'), 'History table must use fixed column sizing with a compact horizontal scroll threshold.');
 assert.ok(adminScript.includes("layout: {") && adminScript.includes("topStart: 'pageLength'"), 'DataTables controls must be arranged into balanced top and bottom rows.');
 
+
+assert.ok(dashboard.includes('<title>WhatsApp Gateway Laboratorium · RSUIK</title>'), 'Browser title must use WhatsApp Gateway Laboratorium.');
+assert.ok(dashboard.includes('id="pageTitle">WhatsApp Gateway Laboratorium</h1>'), 'Header title must use WhatsApp Gateway Laboratorium.');
+assert.ok(dashboard.includes('src="http://192.168.0.16/serverx/assets/public/img/banner/rsi.png"'), 'Header must use the supplied RSUIK logo image.');
+assert.ok(dashboard.includes('alt="Logo RSU Islam Klaten"'), 'Header logo must have accessible alternative text.');
+assert.ok(dashboard.includes('Login WhatsApp Gateway'), 'Login card title must no longer say Login RME.');
+assert.ok(adminScript.includes("$('#pageTitle').text('WhatsApp Gateway Laboratorium');") && !adminScript.includes("Pengelolaan Gateway WhatsApp Laboratorium"), 'Login and dashboard transitions must preserve the new application title.');
+assert.ok(adminCss.includes('.topbar-logo') && adminCss.includes('object-fit: contain;'), 'Header logo must have responsive sizing without distortion.');
+
 console.log('Admin dashboard contracts passed.');
