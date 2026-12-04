@@ -485,16 +485,6 @@
       background: #449d44;
       color: #fff;
     }
-    .reset-row {
-      margin-top: 16px;
-      text-align: right;
-      font-size: 11px;
-    }
-    .reset-row a {
-      color: #222;
-      text-decoration: none;
-    }
-    .reset-row a:hover { text-decoration: underline; }
     .login-error {
       min-height: 0;
       margin-top: 6px;
@@ -1230,4 +1220,41 @@
       border-color: #e3b36b;
       background: #fff0d8;
       color: #805313;
+    }
+
+
+    /* All gateway navigation buttons share one equal-width grid cell. */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 2px;
+      align-items: stretch;
+      overflow: visible;
+    }
+    .tabs .tab-button,
+    .tabs .tab-button + .tab-button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-width: 0;
+      min-height: 36px;
+      height: 36px;
+      margin: 0;
+      padding: 4px 6px;
+      box-sizing: border-box;
+      white-space: normal;
+      overflow: hidden;
+      overflow-wrap: normal;
+      word-break: normal;
+      text-align: center;
+      line-height: 1.2;
+      font-size: 10px;
+    }
+    @media (max-width: 680px) {
+      .tabs {
+        grid-template-columns: repeat(5, minmax(130px, 1fr));
+        overflow-x: auto;
+        overflow-y: hidden;
+      }
     }
