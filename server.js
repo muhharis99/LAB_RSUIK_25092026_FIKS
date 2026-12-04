@@ -15,6 +15,7 @@ var {
   requestNewQr,
   logoutAndSwitchAccount,
   restartConnection,
+  shutdownWhatsApp,
 } = require('./sendMessage');
 
 var app = express();
@@ -342,13 +343,30 @@ server.on('error', function (error) {
   }
 });
 
+var shutdownPromise = null;
+
 async function shutdown() {
-  try {
-    if (typeof db.end === 'function') db.end();
-  } catch (_) {}
-  server.close(function () {
-    process.exit(0);
-  });
+  if (shutdownPromise) return shutdownPromise;
+
+  shutdownPromise = (async function () {
+    console.log('🛑 Menghentikan HTTP server dan WhatsApp reconnect supervisor...');
+
+    try {
+      await shutdownWhatsApp();
+    } catch (error) {
+      console.error('❌ WhatsApp shutdown error:', error.message);
+    }
+
+    try {
+      if (typeof db.end === 'function') db.end();
+    } catch (_) {}
+
+    server.close(function () {
+      process.exit(0);
+    });
+  })();
+
+  return shutdownPromise;
 }
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
