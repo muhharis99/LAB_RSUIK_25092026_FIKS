@@ -9,6 +9,7 @@ jQuery(function ($) {
     var xhrLogout = null;
     var xhrSession = null;
     var xhrHistory = null;
+    var xhrDeleteHistory = null;
     var xhrTestSend = null;
     var refreshTimer = null;
     var historyTimer = null;
@@ -157,8 +158,20 @@ jQuery(function ($) {
                             return '';
                         }
 
-                        return '<button type="button" class="btn btn-outline-soft btn-detail-history" data-history-id="' +
-                            escapeHtml(row.id) + '"><i class="bi bi-eye"></i> Detail</button>';
+                        var recordId = escapeHtml(row.id);
+                        var statusAkhir = ['SENT', 'FAILED', 'PARTIAL'].indexOf(
+                            String(row.status || '').toUpperCase()
+                        ) !== -1;
+                        var deleteButton = statusAkhir
+                            ? '<button type="button" class="btn btn-delete-history" data-history-id="' +
+                                recordId + '" title="Hapus riwayat ini"><i class="bi bi-trash"></i> Hapus</button>'
+                            : '<button type="button" class="btn btn-delete-history" disabled title="Riwayat yang masih diproses tidak dapat dihapus"><i class="bi bi-trash"></i> Hapus</button>';
+
+                        return '<div class="history-action-buttons">' +
+                            '<button type="button" class="btn btn-outline-soft btn-detail-history" data-history-id="' +
+                            recordId + '"><i class="bi bi-eye"></i> Detail</button>' +
+                            deleteButton +
+                            '</div>';
                     }
                 }
             ],
@@ -187,6 +200,20 @@ jQuery(function ($) {
             columnDefs: [
                 { targets: [0, 1, 2, 4, 6], className: 'text-nowrap' }
             ]
+        });
+
+        $('#tableSendHistory tbody').on('click', '.btn-delete-history:not(:disabled)', function (event) {
+            event.preventDefault();
+
+            var rowData = tableRiwayatPengiriman
+                .row($(this).closest('tr'))
+                .data();
+
+            if (rowData) {
+                konfirmasiHapusRiwayat(rowData, $(this));
+            }
+
+            return false;
         });
 
         $('#tableSendHistory tbody').on('click', '.btn-detail-history', function (event) {
@@ -340,6 +367,128 @@ jQuery(function ($) {
         }).then(function (result) {
             if (result.isConfirmed) {
                 kirimPermintaanUjiCoba(payload);
+            }
+        });
+
+        return false;
+    }
+
+    function konfirmasiHapusRiwayat(record, $button) {
+        if (!record || !record.id) {
+            tampilkanPesanInfo('Riwayat tidak valid', 'Data riwayat tidak dapat diidentifikasi.');
+            return false;
+        }
+
+        var statusAkhir = ['SENT', 'FAILED', 'PARTIAL'].indexOf(
+            String(record.status || '').toUpperCase()
+        ) !== -1;
+
+        if (!statusAkhir) {
+            tampilkanPesanInfo(
+                'Riwayat belum selesai',
+                'Riwayat yang masih dalam proses pengiriman tidak dapat dihapus.'
+            );
+            return false;
+        }
+
+        if (requestMasihAktif(xhrDeleteHistory)) {
+            return false;
+        }
+
+        var noReg = record.source === 'TEST' ? 'UJI COBA' : (record.noReg || '-');
+        var dokumen = record.fileName || '-';
+
+        function hapusSekarang() {
+            if (requestMasihAktif(xhrDeleteHistory)) {
+                return;
+            }
+
+            if ($button && $button.length) {
+                $button.prop('disabled', true).html('<span class="spinner-border spinner-border-sm"></span>');
+            }
+
+            var xhrPermintaan = null;
+
+            xhrPermintaan = ajaxGateway({
+                url: '/admin/api/send-history/' + encodeURIComponent(record.id),
+                type: 'DELETE',
+                success: function (response) {
+                    if (!response || response.success !== true) {
+                        tampilkanPesanError(null, 'Riwayat gagal dihapus.');
+                        return;
+                    }
+
+                    var refresh = function () {
+                        muatRiwayatPengiriman();
+                    };
+
+                    if (window.Swal) {
+                        Swal.fire({
+                            title: 'Riwayat berhasil dihapus',
+                            text: 'Catatan pengiriman ' + noReg + ' telah dihapus.',
+                            icon: 'success',
+                            confirmButtonText: 'Tutup',
+                            confirmButtonColor: '#399f70'
+                        }).then(refresh);
+                    } else {
+                        window.alert('Riwayat pengiriman berhasil dihapus.');
+                        refresh();
+                    }
+                },
+                error: function (xhr, textStatus) {
+                    if (textStatus === 'abort') {
+                        return;
+                    }
+
+                    if (xhr.status === 401) {
+                        tampilkanLogin('Sesi admin berakhir. Silakan login kembali.');
+                        return;
+                    }
+
+                    tampilkanPesanError(xhr, 'Riwayat pengiriman gagal dihapus.');
+                    if ($button && $button.length) {
+                        $button.prop('disabled', false).html('<i class="bi bi-trash"></i> Hapus');
+                    }
+                },
+                complete: function () {
+                    if (xhrDeleteHistory === xhrPermintaan) {
+                        xhrDeleteHistory = null;
+                    }
+                }
+            });
+
+            xhrDeleteHistory = xhrPermintaan;
+            return xhrPermintaan;
+        }
+
+        if (!window.Swal) {
+            if (!window.confirm(
+                'Hapus riwayat pengiriman ini?\nRegistrasi: ' + noReg +
+                '\nDokumen: ' + dokumen +
+                '\n\nData riwayat yang dihapus tidak dapat dikembalikan.'
+            )) {
+                return false;
+            }
+
+            hapusSekarang();
+            return false;
+        }
+
+        Swal.fire({
+            title: 'Hapus riwayat pengiriman?',
+            html: 'Registrasi: <strong>' + escapeHtml(noReg) +
+                '</strong><br>Dokumen: ' + escapeHtml(dokumen) +
+                '<br><br><span>Catatan riwayat ini akan dihapus permanen. Pesan WhatsApp yang sudah terkirim tidak ditarik kembali.</span>',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Ya, Hapus',
+            cancelButtonText: 'Batal',
+            confirmButtonColor: '#c94b4b',
+            cancelButtonColor: '#a5a5a5',
+            focusCancel: true
+        }).then(function (result) {
+            if (result.isConfirmed) {
+                hapusSekarang();
             }
         });
 
