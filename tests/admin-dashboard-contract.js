@@ -237,4 +237,6 @@ assert.ok(adminCss.includes('.tabs.tabs-lab') && adminCss.includes('repeat(3, mi
 assert.ok(dashboard.includes('id="gatewayTabs"'), 'Gateway tab container must support role-specific navigation layout.');
 assert.ok(envExample.includes('GATEWAY_ADMIN_LAB_PASSWORD=') && envExample.includes('GATEWAY_ADMIN_EDP_PASSWORD='), 'Environment example must document both role passwords without hardcoding live credentials.');
 
+assert.ok(server.includes("if (!adminAccounts.length && !adminToken)"), 'Startup warning must use the configured LAB/EDP account collection rather than the removed legacy variable.');
+assert.ok(!/\badminPassword\b/.test(server), 'Server startup must not reference the removed adminPassword variable.');
 console.log('Admin dashboard contracts passed.');
