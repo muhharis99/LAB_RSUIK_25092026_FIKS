@@ -16,6 +16,7 @@ jQuery(function ($) {
     var tableRiwayatPengiriman = null;
     var qrLoaded = false;
     var qrTimestamp = null;
+    var currentAdmin = null;
 
     function ajaxGateway(options) {
         return $.ajax($.extend({
@@ -662,7 +663,47 @@ jQuery(function ($) {
             );
     }
 
+    function terapkanHakAksesAdmin(admin) {
+        currentAdmin = admin || null;
+
+        var role = String(currentAdmin && currentAdmin.role || '').toUpperCase();
+        var fullAccess = role === 'EDP';
+        var username = String(currentAdmin && currentAdmin.username || role || 'Administrator');
+
+        $('#tabDiagnostic, #panelDiagnostic, #tabIntegration, #panelIntegration')
+            .toggleClass('hidden', !fullAccess);
+
+        $('#gatewayTabs').toggleClass('tabs-lab', !fullAccess);
+        $('#welcomeUser').text(username);
+
+        if (!fullAccess) {
+            var activeTab = $('.tab-button[aria-selected="true"]');
+            var activePanel = activeTab.attr('data-panel');
+
+            if (activePanel === 'panelDiagnostic' || activePanel === 'panelIntegration') {
+                $('.tab-button').attr('aria-selected', 'false');
+                $('#tabData').attr('aria-selected', 'true');
+                $('.tab-panel').removeClass('active');
+                $('#panelData').addClass('active');
+            }
+        }
+    }
+
+    function bolehMembukaPanel(targetPanel) {
+        var role = String(currentAdmin && currentAdmin.role || '').toUpperCase();
+
+        if (role === 'EDP') {
+            return true;
+        }
+
+        return ['panelData', 'panelPairing', 'panelHistory'].indexOf(targetPanel) !== -1;
+    }
+
     function tampilkanLogin(pesan) {
+        currentAdmin = null;
+        $('#tabDiagnostic, #panelDiagnostic, #tabIntegration, #panelIntegration').removeClass('hidden');
+        $('#gatewayTabs').removeClass('tabs-lab');
+
         if (refreshTimer) {
             clearInterval(refreshTimer);
             refreshTimer = null;
@@ -700,7 +741,13 @@ jQuery(function ($) {
         $('#panelData').addClass('active');
     }
 
-    function tampilkanDashboard(muatStatusAwal) {
+    function tampilkanDashboard(muatStatusAwal, admin) {
+        if (admin) {
+            terapkanHakAksesAdmin(admin);
+        } else if (currentAdmin) {
+            terapkanHakAksesAdmin(currentAdmin);
+        }
+
         $('.app-shell')
             .removeClass('login-mode')
             .addClass('dashboard-mode');
@@ -1104,11 +1151,17 @@ jQuery(function ($) {
         var xhrPermintaan = null;
 
         xhrPermintaan = ajaxGateway({
-            url: '/admin/api/status',
+            url: '/admin/api/session',
             type: 'GET',
             success: function (data) {
-                tampilkanDashboard(false);
-                perbaruiTampilanStatus(data);
+                if (!data || data.success !== true || !data.admin) {
+                    tampilkanLogin('');
+                    return;
+                }
+
+                terapkanHakAksesAdmin(data.admin);
+                tampilkanDashboard(false, data.admin);
+                muatStatusGateway();
             },
             error: function (xhr, textStatus) {
                 if (textStatus === 'abort') {
@@ -1159,10 +1212,17 @@ jQuery(function ($) {
                 username: username,
                 password: password
             }),
-            success: function () {
+            success: function (response) {
                 $('#password').val('');
                 $('#loginError').text('');
-                tampilkanDashboard();
+
+                if (!response || response.success !== true || !response.admin) {
+                    $('#loginError').text('Informasi hak akses tidak diterima dari server.');
+                    return;
+                }
+
+                terapkanHakAksesAdmin(response.admin);
+                tampilkanDashboard(true, response.admin);
             },
             error: function (xhr, textStatus) {
                 if (textStatus === 'abort') {
@@ -1196,6 +1256,11 @@ jQuery(function ($) {
         var targetPanel = $(this).attr('data-panel');
 
         if (!targetPanel || !$('#' + targetPanel).length) {
+            return false;
+        }
+
+        if (!bolehMembukaPanel(targetPanel)) {
+            tampilkanPesanError(null, 'Menu ini hanya dapat diakses oleh administrator EDP.');
             return false;
         }
 
