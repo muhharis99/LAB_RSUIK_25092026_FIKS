@@ -207,9 +207,12 @@ Contoh file konfigurasi terdapat pada [`.env.example`](.env.example).
 | `MAX_RECONNECT_DELAY_MS` | `30000` | Ada pada contoh; bukan konfigurasi aktif yang dibaca oleh `sendMessage.js` saat ini. |
 | `READY_TIMEOUT_MS` | `60000` | Ada pada contoh; waktu tunggu koneksi di kode saat ini ditetapkan 60000 ms secara langsung. |
 | `GATEWAY_ADMIN_ENABLED` | `true` | Mengaktifkan dashboard admin; nilai literal `false` menonaktifkannya. |
-| `GATEWAY_ADMIN_USER` | `admin` | Username dashboard. |
-| `GATEWAY_ADMIN_PASSWORD` | wajib diatur | Password dashboard. Jangan gunakan placeholder. |
-| `GATEWAY_ADMIN_TOKEN` | kosong | Token opsional untuk autentikasi admin/API tertentu sesuai implementasi. |
+| `GATEWAY_ADMIN_LAB_USER` | `LAB` | Username dengan akses Data Gateway, Pairing, dan Riwayat. |
+| `GATEWAY_ADMIN_LAB_PASSWORD` | wajib diatur di server | Password akun LAB. |
+| `GATEWAY_ADMIN_EDP_USER` | `EDP` | Username administrator dengan akses penuh. |
+| `GATEWAY_ADMIN_EDP_PASSWORD` | wajib diatur di server | Password akun EDP. Gunakan password kuat. |
+| `GATEWAY_ADMIN_USER` / `GATEWAY_ADMIN_PASSWORD` | alias lama | Tetap didukung sebagai fallback kredensial LAB bila variabel khusus LAB belum diisi. |
+| `GATEWAY_ADMIN_TOKEN` | kosong | Token programatik opsional dengan hak akses penuh EDP. Simpan secara rahasia. |
 
 **Penting:** `.env.example` juga memuat beberapa variabel kompatibilitas/rencana konfigurasi yang belum dibaca oleh kode saat ini. Nilai operasional yang benar-benar dipakai harus mengikuti `server.js` dan `sendMessage.js`, bukan asumsi dari nama variabel saja.
 
@@ -344,6 +347,18 @@ Fungsi dashboard:
 - **Restart Koneksi:** menjalankan reset/re-inisialisasi client tanpa sengaja menghapus LocalAuth.
 - **Logout & Ganti Nomor:** mengakhiri sesi akun saat ini, menghapus direktori sesi `.wwebjs_auth`, lalu memulai pairing akun baru. Tindakan ini memutus akun WhatsApp yang tertaut; lakukan hanya ketika memang ingin mengganti akun.
 - **Keluar:** mengakhiri sesi login dashboard.
+
+**Pembagian hak akses dashboard:**
+
+| Menu/Fungsi | LAB | EDP |
+|---|:---:|:---:|
+| Data Gateway | ✓ | ✓ |
+| Pengaturan Pairing WhatsApp (QR, Restart, Logout/Ganti Nomor) | ✓ | ✓ |
+| Riwayat Pengiriman (Detail dan Hapus catatan selesai) | ✓ | ✓ |
+| Diagnostik Gateway | — | ✓ |
+| Integrasi Laboratorium dan Uji Coba Kirim | — | ✓ |
+
+Hak akses diperiksa di backend. Akun LAB menerima HTTP 403 bila mencoba memanggil endpoint uji kirim secara langsung; menyembunyikan tab di browser bukan satu-satunya pengaman. Respons status untuk akun LAB juga tidak menyertakan detail error/disconnect diagnostik EDP.
 
 Sesi admin disimpan di memori proses dan memiliki masa berlaku 8 jam. Restart proses menghapus sesi admin sehingga admin harus login kembali. Sesi perangkat WhatsApp disimpan terpisah melalui LocalAuth.
 
