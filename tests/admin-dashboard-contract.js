@@ -177,4 +177,15 @@ assert.ok(adminScript.includes('scrollX: true') && !adminScript.includes("topSta
 assert.ok(adminCss.includes('.send-history-summary {') && adminCss.includes('border: 1px solid #d7ddd8;'), 'History summary must restore the original plain bordered strip.');
 assert.ok(!adminCss.includes('/* Delivery history: balanced summary cards'), 'Polished history-specific CSS must be removed.');
 
+
+assert.ok(gateway.includes("var previousLifecycle = activeLifecycleOperation;"), 'Logout must capture an active reset before taking control.');
+assert.ok(gateway.includes("var logoutGeneration = ++lifecycleGeneration;"), 'Logout must invalidate an in-flight reset/reconnect generation.');
+assert.ok(gateway.includes("mulaiOperasiLifecycle('LOGOUT', logoutGeneration)"), 'Logout must take exclusive ownership of the lifecycle.');
+assert.ok(gateway.includes("await tungguOperasiLifecycle(previousLifecycle, 15000)"), 'Logout must wait for the superseded lifecycle before opening a new browser.');
+assert.ok(gateway.includes("await tungguReconnectBerjalan(15000)"), 'Logout must wait for the auto reconnect worker to stop.');
+assert.ok(gateway.includes("oldClient.logout().catch") && gateway.includes("delay(5000)"), 'Logout must bound the old-account logout request before force-closing its client.');
+assert.ok(gateway.includes("if (activeLifecycleOperation === operation)"), 'A stale reset must not clear a newer logout lock.');
+assert.ok(gateway.includes("Proses reset sebelumnya belum selesai"), 'A timed-out reset cancellation must return an actionable error.');
+assert.ok(gateway.includes("if (!lifecycleMasihAktif(operation))"), 'A superseded reset must stop before creating or mutating the new client.');
+
 console.log('Admin dashboard contracts passed.');
