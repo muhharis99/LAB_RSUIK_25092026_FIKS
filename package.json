@@ -15,7 +15,7 @@
     "whatsapp-web.js": "^1.34.7"
   },
   "scripts": {
-    "check": "node --check server.js && node --check sendMessage.js && node --check public/assets/admin.js && node tests/admin-dashboard-contract.js && npm run check:service && node --check sendHistory.js && node tests/send-history-contract.js && node tests/admin-test-send-contract.js && node --check reconnectPolicy.js && node tests/reconnect-policy-contract.js",
+    "check": "node --check server.js && node --check sendMessage.js && node --check public/assets/admin.js && node tests/admin-dashboard-contract.js && npm run check:service && node --check sendHistory.js && node tests/send-history-contract.js && node tests/admin-test-send-contract.js && node --check reconnectPolicy.js && node tests/reconnect-policy-contract.js && node --check clientLifecycle.js && node tests/client-lifecycle-contract.js",
     "check:service": "bash -n scripts/install-systemd.sh && node -e \"var fs=require('fs');var s=fs.readFileSync('systemd/rsuik-lab-gateway.service','utf8');var i=fs.readFileSync('scripts/install-systemd.sh','utf8');['@APP_USER@','@APP_GROUP@','@APP_DIR@','@APP_HOME@','@NODE_DIR@','@NODE_BIN@'].forEach(function(v){if(!s.includes(v))process.exit(1);});if(!i.includes('runuser -u')||!i.includes('NODE_BIN=')||!s.includes('Restart=on-failure')||!s.includes('ExecStart=@NODE_BIN@'))process.exit(1);console.log('systemd NVM installer contract passed');\""
   }
 }
