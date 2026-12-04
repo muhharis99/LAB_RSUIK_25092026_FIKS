@@ -30,4 +30,5 @@ assert.ok(adminScript.includes("record.source === 'TEST' ? 'UJI COBA'"), 'Test-s
 assert.ok(sender.includes('sendError.sentTypes = sentTypes.slice();'), 'Test-send must retain successful content types when a later media send fails.');
 assert.ok(server.includes("var finalStatus = partial ? 'PARTIAL' : 'FAILED';"), 'Test-send API must mark partially successful sends separately.');
 assert.ok(adminScript.includes("PARTIAL: { label: 'PARSIAL'"), 'History table must display partial sends accurately.');
-\nconsole.log('Admin test-send contracts passed.');
+
+console.log('Admin test-send contracts passed.');
