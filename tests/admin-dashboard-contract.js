@@ -141,21 +141,21 @@ assert.ok(gateway.includes("new Date(Date.now() + waitMs).toISOString()"), 'Reco
 assert.ok(gateway.includes("WATCHDOG_INTERVAL_MS: 15000") && gateway.includes("getState()"), 'Watchdog must periodically inspect the real WhatsApp client state.');
 
 
-assert.ok(dashboard.includes('history-table-wrap'), 'History table must have its own responsive layout wrapper.');
-assert.ok(dashboard.includes('history-feedback'), 'History feedback must use the dedicated status line.');
-assert.ok(dashboard.includes('Konten / Dokumen'), 'History table must label both text/media and PDF document content.');
-assert.ok(adminScript.includes('function renderDokumenRiwayat(data, type, row)'), 'History must render media types and file names separately.');
-assert.ok(adminScript.includes('history-summary-card'), 'History totals must render as separate summary cards.');
-assert.ok(adminScript.includes('function renderWaktuRiwayat(data, type)'), 'History timestamps must use a compact two-line layout.');
-assert.ok(adminScript.includes("targets: 3, width: '25%'"), 'Document column must receive a wider share of the table.');
-assert.ok(adminCss.includes('.history-summary-card') && adminCss.includes('grid-template-columns: repeat(4, minmax(0, 1fr));'), 'History summary cards must align in a four-column desktop grid.');
-assert.ok(adminCss.includes('.dt-layout-row') && adminCss.includes('.dt-paging'), 'DataTables controls must use aligned spacing.');
-assert.ok(adminCss.includes('#tableSendHistory.dataTable thead > tr > th'), 'History table headers must preserve the RSUIK green theme.');
 
 
-assert.ok(adminScript.includes("replace(/^Pesan teks,?\\s*/i"), 'Test file labels must be removed from the separate document-name line.');
-assert.ok(adminCss.includes('min-width: 760px;') && adminCss.includes('table-layout: fixed;'), 'History table must use fixed column sizing with a compact horizontal scroll threshold.');
-assert.ok(adminScript.includes("layout: {") && adminScript.includes("topStart: 'pageLength'"), 'DataTables controls must be arranged into balanced top and bottom rows.');
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 assert.ok(dashboard.includes('<title>WhatsApp Gateway Laboratorium · RSUIK</title>'), 'Browser title must use WhatsApp Gateway Laboratorium.');
@@ -165,5 +165,16 @@ assert.ok(!dashboard.slice(dashboard.indexOf('<header class="topbar">'), dashboa
 assert.ok(dashboard.includes('Login WhatsApp Gateway'), 'Login card title must no longer say Login RME.');
 assert.ok(adminScript.includes("$('#pageTitle').text('WhatsApp Gateway Laboratorium');") && !adminScript.includes("Pengelolaan Gateway WhatsApp Laboratorium"), 'Login and dashboard transitions must preserve the new application title.');
 assert.ok(!adminCss.includes('.topbar-logo'), 'Header logo layout styles must be removed after moving the image to the browser favicon.');
+
+
+assert.ok(dashboard.includes('class="send-history-summary mt-2 mb-2"'), 'History summary must use the original compact single-line layout.');
+assert.ok(dashboard.includes('class="table-responsive"'), 'History table must use the original responsive table wrapper.');
+assert.ok(dashboard.includes('<th>Dokumen PDF</th>'), 'History table must retain the original PDF document column heading.');
+assert.ok(!dashboard.includes('Konten / Dokumen') && !dashboard.includes('history-table-wrap'), 'Polished history-specific layout wrappers must be removed.');
+assert.ok(adminScript.includes("$('#historySummary').text("), 'History totals must be displayed as a compact summary line.');
+assert.ok(adminScript.includes("data: 'fileName'") && !adminScript.includes('function renderDokumenRiwayat'), 'Document file names must use the original plain-text table renderer.');
+assert.ok(adminScript.includes('scrollX: true') && !adminScript.includes("topStart: 'pageLength'"), 'History table must use the original DataTables control layout.');
+assert.ok(adminCss.includes('.send-history-summary {') && adminCss.includes('border: 1px solid #d7ddd8;'), 'History summary must restore the original plain bordered strip.');
+assert.ok(!adminCss.includes('/* Delivery history: balanced summary cards'), 'Polished history-specific CSS must be removed.');
 
 console.log('Admin dashboard contracts passed.');
