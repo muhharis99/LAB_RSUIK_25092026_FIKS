@@ -9,7 +9,7 @@ var history = fs.readFileSync('sendHistory.js', 'utf8');
 var dashboard = fs.readFileSync('public/admin.html', 'utf8');
 var adminScript = fs.readFileSync('public/assets/admin.js', 'utf8');
 
-assert.match(server, /app\.post\('\/admin\/api\/test-send', requireAdmin/, 'Test-send endpoint must require admin authentication.');
+assert.match(server, /app\.post\('\/admin\/api\/test-send', requireFullAdmin/, 'Test-send endpoint must require full EDP access.');
 assert.ok(server.includes('await sendTestMessage(number'), 'Test-send API must call the dedicated test-send service.');
 assert.ok(sender.includes('async function sendTestMessage(number, payload, onProgress)'), 'WhatsApp service must expose a test-send function.');
 assert.ok(sender.includes("['image/jpeg', 'image/png', 'image/webp', 'image/gif']"), 'Test-send must allow only supported image types.');
