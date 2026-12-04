@@ -10,6 +10,9 @@ assert.strictEqual(reconnectPolicy.getReconnectDelay(4, 5000, 60000), 40000);
 assert.strictEqual(reconnectPolicy.getReconnectDelay(5, 5000, 60000), 60000);
 assert.strictEqual(reconnectPolicy.getReconnectDelay(10, 5000, 60000), 60000);
 
+assert.strictEqual(reconnectPolicy.isGenerationCurrent(10, 10), true);
+assert.strictEqual(reconnectPolicy.isGenerationCurrent(11, 10), false);
+
 assert.strictEqual(reconnectPolicy.canReconnect('DISCONNECTED', {}), true);
 assert.strictEqual(reconnectPolicy.canReconnect('ERROR', {}), true);
 assert.strictEqual(reconnectPolicy.canReconnect('QR', {}), false);
