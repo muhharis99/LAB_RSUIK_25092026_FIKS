@@ -183,7 +183,7 @@ assert.ok(gateway.includes("var logoutGeneration = ++lifecycleGeneration;"), 'Lo
 assert.ok(gateway.includes("mulaiOperasiLifecycle('LOGOUT', logoutGeneration)"), 'Logout must take exclusive ownership of the lifecycle.');
 assert.ok(gateway.includes("await tungguOperasiLifecycle(previousLifecycle, 15000)"), 'Logout must wait for the superseded lifecycle before opening a new browser.');
 assert.ok(gateway.includes("await tungguReconnectBerjalan(15000)"), 'Logout must wait for the auto reconnect worker to stop.');
-assert.ok(gateway.includes("oldClient.logout().catch") && gateway.includes("delay(5000)"), 'Logout must bound the old-account logout request before force-closing its client.');
+assert.ok(gateway.includes("oldClient.logout().catch") && gateway.includes("tungguPromiseDenganTimeout(") && gateway.includes("5000"), 'Logout must bound the old-account logout request before force-closing its client.');
 assert.ok(gateway.includes("if (activeLifecycleOperation === operation)"), 'A stale reset must not clear a newer logout lock.');
 assert.ok(gateway.includes("Proses reset sebelumnya belum selesai"), 'A timed-out reset cancellation must return an actionable error.');
 assert.ok(gateway.includes("if (!lifecycleMasihAktif(operation))"), 'A superseded reset must stop before creating or mutating the new client.');
