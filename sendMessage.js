@@ -400,7 +400,7 @@ async function jalankanReconnectOtomatis() {
 
     if (reconnectClient && client === reconnectClient && currentState !== 'QR' && currentState !== 'AUTH_FAILURE') {
       client = null;
-      await reconnectClient.destroy().catch(function () {});
+      await tutupClientWhatsApp(reconnectClient, 'failed reconnect client');
     }
 
     if (!shuttingDown && !isResetting && currentState !== 'QR' && currentState !== 'AUTH_FAILURE') {
@@ -864,7 +864,7 @@ async function resetClientInternal() {
     if (!lifecycleMasihAktif(operation)) {
       if (client === nextClient) {
         client = null;
-        await nextClient.destroy().catch(function () {});
+        await tutupClientWhatsApp(nextClient, 'cancelled replacement client');
       }
       return false;
     }
