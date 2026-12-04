@@ -1385,8 +1385,9 @@
     }
     #tableSendHistory {
       width: 100% !important;
-      min-width: 900px;
+      min-width: 760px;
       margin: 0 !important;
+      table-layout: fixed;
       color: #333;
       font-family: var(--theme-font);
       font-size: 11px;
