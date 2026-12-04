@@ -350,6 +350,7 @@ jQuery(function ($) {
         var steps = Array.isArray(record.steps) ? record.steps : [];
         var html = '<div class="history-detail-header">' +
             '<div><strong>Jenis Pengiriman:</strong> ' + escapeHtml(record.source === 'TEST' ? 'Uji Coba' : 'Hasil Laboratorium') + '</div>' +
+            '<div><strong>Jenis Konten:</strong> ' + escapeHtml(Array.isArray(record.contentTypes) ? record.contentTypes.join(', ') : '-') + '</div>' +
             '<div><strong>No. Registrasi:</strong> ' + escapeHtml(record.source === 'TEST' ? 'UJI COBA' : (record.noReg || '-')) + '</div>' +
             '<div><strong>Nomor Tujuan:</strong> ' + escapeHtml(record.numberMasked || '-') + '</div>' +
             '<div><strong>Dokumen:</strong> ' + escapeHtml(record.fileName || '-') + '</div>' +
