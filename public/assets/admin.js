@@ -958,16 +958,6 @@ jQuery(function ($) {
         return xhrPermintaan;
     }
 
-    $('#resetPasswordHelp').on('click', function (event) {
-        event.preventDefault();
-
-        var pesan = 'Password dashboard dikelola melalui variabel GATEWAY_ADMIN_PASSWORD pada file .env di server. Ubah nilainya, lalu restart service WhatsApp LAB Gateway.';
-
-        tampilkanPesanInfo('Reset Password', pesan);
-
-        return false;
-    });
-
     $('#loginForm').on('submit', function (event) {
         event.preventDefault();
 
