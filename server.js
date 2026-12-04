@@ -237,22 +237,30 @@ app.post('/admin/api/test-send', requireAdmin, async function (req, res) {
       data: result,
     });
   } catch (error) {
+    var sentTypes = Array.isArray(error.sentTypes) ? error.sentTypes : [];
+    var partial = sentTypes.length > 0;
+    var finalStatus = partial ? 'PARTIAL' : 'FAILED';
+    var errorMessage = error.message || 'Kesalahan tidak diketahui.';
+    var detailMessage = partial
+      ? 'Sebagian konten berhasil dikirim (' + sentTypes.join(', ') + '). Pengiriman berikutnya gagal: ' + errorMessage
+      : 'Uji coba gagal: ' + errorMessage;
+
     if (historyId) {
       try {
-        sendHistory.selesaikanRiwayat(
-          historyId,
-          'FAILED',
-          'Uji coba gagal: ' + (error.message || 'Kesalahan tidak diketahui.')
-        );
+        sendHistory.selesaikanRiwayat(historyId, finalStatus, detailMessage);
       } catch (historyError) {
         console.error('Gagal menyimpan status gagal uji coba:', historyError.message);
       }
     }
 
     console.error('Gagal mengirim uji coba WhatsApp:', error.stack || error.message);
-    return res.status(400).json({
+    return res.status(partial ? 207 : 400).json({
       success: false,
-      message: error.message || 'Uji coba gagal dikirim.',
+      partial: partial,
+      message: detailMessage,
+      data: {
+        sent: sentTypes,
+      },
     });
   }
 });
