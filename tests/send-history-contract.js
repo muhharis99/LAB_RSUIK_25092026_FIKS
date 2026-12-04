@@ -37,6 +37,28 @@ try {
   assert.ok(!JSON.stringify(records).includes('081234567890'), 'Full recipient number must not be persisted.');
   assert.ok(fs.existsSync(process.env.SEND_HISTORY_FILE), 'History must persist to disk.');
 
+  var processingId = sendHistory.buatRiwayat({
+    number: '081234567890',
+    noReg: '0765432',
+    fileName: 'Hasil-Pemeriksaan-Laboratorium-0765432.pdf',
+  });
+
+  var processingDelete = sendHistory.hapusRiwayat(processingId);
+  assert.strictEqual(processingDelete.status, 'IN_PROGRESS', 'An in-progress record must not be deleted.');
+  assert.ok(
+    sendHistory.ambilRiwayat(10).some(function (record) { return record.id === processingId; }),
+    'An in-progress record must remain in persistent history.'
+  );
+
+  var deleted = sendHistory.hapusRiwayat(recordId);
+  assert.strictEqual(deleted.status, 'DELETED', 'A completed record must be deletable.');
+  assert.ok(
+    !sendHistory.ambilRiwayat(10).some(function (record) { return record.id === recordId; }),
+    'A deleted record must no longer appear in history.'
+  );
+  assert.strictEqual(sendHistory.hapusRiwayat(recordId).status, 'NOT_FOUND', 'Deleting the same record twice must report not found.');
+  assert.strictEqual(sendHistory.hapusRiwayat('invalid-id').status, 'NOT_FOUND', 'An invalid ID must not delete any record.');
+
   console.log('Send history persistence tests passed.');
 } finally {
   fs.rmSync(temporaryDirectory, { recursive: true, force: true });
