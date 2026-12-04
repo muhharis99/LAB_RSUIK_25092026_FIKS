@@ -1170,3 +1170,64 @@
         width: 100%;
       }
     }
+
+
+    .test-send-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px 18px;
+    }
+    .test-send-field {
+      display: flex;
+      min-width: 0;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .test-send-field label {
+      margin-bottom: 1px;
+      color: #333;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .test-send-field small {
+      color: #888;
+      font-size: 10px;
+      line-height: 1.4;
+    }
+    .test-send-field .form-control {
+      min-width: 0;
+    }
+    .test-send-field textarea.form-control {
+      min-height: 75px;
+      height: auto;
+      resize: vertical;
+    }
+    .test-send-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid #e5e5e5;
+    }
+    #testSendButton {
+      min-width: 120px;
+    }
+    @media (max-width: 680px) {
+      .test-send-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .test-send-actions {
+        align-items: stretch;
+        flex-direction: column;
+      }
+      #testSendButton {
+        width: 100%;
+      }
+    }
+    .history-status-partial {
+      border-color: #e3b36b;
+      background: #fff0d8;
+      color: #805313;
+    }

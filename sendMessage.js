@@ -493,6 +493,179 @@ async function restartConnection() {
   return true;
 }
 
+function siapkanFileUji(file, allowedMimeTypes, maxBytes, jenisFile) {
+  if (!file || typeof file !== 'object') {
+    throw new Error('File ' + jenisFile + ' tidak valid.');
+  }
+
+  var mimeType = String(file.mimeType || '').toLowerCase();
+  var fileName = path.basename(String(file.name || jenisFile));
+  var data = String(file.data || '').replace(/^data:[^,]*;base64,/i, '');
+
+  if (allowedMimeTypes.indexOf(mimeType) === -1) {
+    throw new Error('Format ' + jenisFile + ' tidak didukung.');
+  }
+
+  if (!data || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) {
+    throw new Error('Data file ' + jenisFile + ' tidak valid.');
+  }
+
+  var buffer = Buffer.from(data, 'base64');
+
+  if (!buffer.length) {
+    throw new Error('File ' + jenisFile + ' kosong.');
+  }
+
+  if (buffer.length > maxBytes) {
+    throw new Error('Ukuran file ' + jenisFile + ' melebihi batas.');
+  }
+
+  if (jenisFile === 'PDF' && buffer.subarray(0, 4).toString('ascii') !== '%PDF') {
+    throw new Error('File yang dipilih bukan dokumen PDF yang valid.');
+  }
+
+  return {
+    name: fileName,
+    mimeType: mimeType,
+    buffer: buffer,
+  };
+}
+
+async function sendTestMessage(number, payload, onProgress) {
+  var intl = normalizeNumber(number);
+  var testPayload = payload || {};
+  var textMessage = String(testPayload.text || '').trim();
+  var imageFile = null;
+  var pdfFile = null;
+
+  if (!intl || intl.length < 9 || intl.length > 15) {
+    throw new Error('Nomor WhatsApp tujuan uji tidak valid.');
+  }
+
+  if (textMessage.length > 4000) {
+    throw new Error('Pesan teks maksimal 4.000 karakter.');
+  }
+
+  if (testPayload.image) {
+    imageFile = siapkanFileUji(
+      testPayload.image,
+      ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
+      8 * 1024 * 1024,
+      'gambar'
+    );
+  }
+
+  if (testPayload.pdf) {
+    pdfFile = siapkanFileUji(
+      testPayload.pdf,
+      ['application/pdf'],
+      config.PDF_MAX_MB * 1024 * 1024,
+      'PDF'
+    );
+  }
+
+  if (!textMessage && !imageFile && !pdfFile) {
+    throw new Error('Isi pesan teks atau pilih gambar/PDF yang akan diuji.');
+  }
+
+  await ensureReady();
+
+  var resolved = await client.getNumberId(intl);
+
+  if (!resolved) {
+    throw new Error('Nomor tujuan tidak terdaftar di WhatsApp.');
+  }
+
+  var chatId = resolved._serialized || intl + '@c.us';
+  var nomorMask = sendHistory.samarkanNomor(intl);
+  var sentTypes = [];
+
+  if (textMessage) {
+    if (typeof onProgress === 'function') {
+      onProgress('TEXT_SENDING', 'Mengirim pesan teks ke ' + nomorMask + '.');
+    }
+
+    try {
+      await client.sendMessage(chatId, textMessage, {
+        sendSeen: false,
+      });
+    } catch (sendError) {
+      sendError.sentTypes = sentTypes.slice();
+      throw sendError;
+    }
+
+    sentTypes.push('text');
+
+    if (typeof onProgress === 'function') {
+      onProgress('TEXT_SENT', 'Pesan teks berhasil dikirim ke ' + nomorMask + '.');
+    }
+  }
+
+  if (imageFile) {
+    var imageMedia = new MessageMedia(
+      imageFile.mimeType,
+      imageFile.buffer.toString('base64'),
+      imageFile.name
+    );
+
+    if (typeof onProgress === 'function') {
+      onProgress('IMAGE_SENDING', 'Mengirim gambar ' + imageFile.name + '.');
+    }
+
+    try {
+      await client.sendMessage(chatId, imageMedia, {
+        caption: String(testPayload.image.caption || '').substring(0, 1000),
+        sendSeen: false,
+        sendMediaAsDocument: false,
+      });
+    } catch (sendError) {
+      sendError.sentTypes = sentTypes.slice();
+      throw sendError;
+    }
+
+    sentTypes.push('image');
+
+    if (typeof onProgress === 'function') {
+      onProgress('IMAGE_SENT', 'Gambar berhasil dikirim: ' + imageFile.name + '.');
+    }
+  }
+
+  if (pdfFile) {
+    var pdfMedia = new MessageMedia(
+      'application/pdf',
+      pdfFile.buffer.toString('base64'),
+      pdfFile.name
+    );
+
+    if (typeof onProgress === 'function') {
+      onProgress('PDF_SENDING', 'Mengirim dokumen PDF ' + pdfFile.name + '.');
+    }
+
+    try {
+      await client.sendMessage(chatId, pdfMedia, {
+        caption: String(testPayload.pdf.caption || '').substring(0, 1000),
+        sendSeen: false,
+        sendMediaAsDocument: true,
+      });
+    } catch (sendError) {
+      sendError.sentTypes = sentTypes.slice();
+      throw sendError;
+    }
+
+    sentTypes.push('pdf');
+
+    if (typeof onProgress === 'function') {
+      onProgress('PDF_SENT', 'Dokumen PDF berhasil dikirim: ' + pdfFile.name + '.');
+    }
+  }
+
+  return {
+    number: intl,
+    numberMasked: nomorMask,
+    sent: sentTypes,
+  };
+}
+
 async function sendMessage(numbers, message) {
   if (!numbers || !String(message || '').trim()) {
     throw new Error('numbers dan message wajib diisi');
@@ -677,6 +850,7 @@ client.initialize().catch(function (err) {
 
 module.exports = {
   sendMessage,
+  sendTestMessage,
   getGatewayStatus,
   getQrDataUrl,
   requestNewQr,

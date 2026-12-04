@@ -296,6 +296,53 @@
                   <div class="info-note mt-2">Tujuh karakter pertama pada field <strong>message</strong> digunakan sebagai nomor registrasi untuk mengambil PDF. Sisa teks menjadi caption dokumen. Pastikan nomor registrasi dan file PDF tersedia pada server dokumen internal.</div>
                 </div>
               </section>
+
+              <section class="panel-section">
+                <div class="section-bar">UJI COBA KIRIM WHATSAPP</div>
+                <div class="panel-content">
+                  <div class="info-note mb-3">
+                    Fitur ini mengirim pesan uji secara langsung ke satu nomor WhatsApp tujuan. Pilih satu atau beberapa jenis konten. Urutan pengiriman: pesan teks, gambar, kemudian PDF.
+                  </div>
+                  <form id="testSendForm" autocomplete="off">
+                    <div class="test-send-grid">
+                      <div class="test-send-field test-send-recipient">
+                        <label for="testSendNumber">Nomor WhatsApp Tujuan <span class="text-danger">*</span></label>
+                        <input type="tel" class="form-control" id="testSendNumber" name="number" placeholder="Contoh: 081234567890" inputmode="tel" required>
+                        <small>Gunakan nomor uji milik Anda atau nomor yang sudah memberikan izin menerima pesan.</small>
+                      </div>
+
+                      <div class="test-send-field">
+                        <label for="testSendText">Pesan Teks</label>
+                        <textarea class="form-control" id="testSendText" name="text" rows="3" maxlength="4000" placeholder="Tulis pesan teks yang akan dikirim..."></textarea>
+                        <small>Maksimal 4.000 karakter. Boleh dikosongkan jika mengirim gambar atau PDF.</small>
+                      </div>
+
+                      <div class="test-send-field">
+                        <label for="testSendImage">Pesan Gambar</label>
+                        <input type="file" class="form-control" id="testSendImage" name="image" accept="image/jpeg,image/png,image/webp,image/gif">
+                        <small>Format JPG, PNG, WEBP, atau GIF. Maksimal 8 MB.</small>
+                        <input type="text" class="form-control mt-2" id="testSendImageCaption" maxlength="1000" placeholder="Caption gambar (opsional)">
+                      </div>
+
+                      <div class="test-send-field">
+                        <label for="testSendPdf">Dokumen PDF</label>
+                        <input type="file" class="form-control" id="testSendPdf" name="pdf" accept="application/pdf,.pdf">
+                        <small>Hanya PDF, maksimal 16 MB.</small>
+                        <input type="text" class="form-control mt-2" id="testSendPdfCaption" maxlength="1000" placeholder="Caption PDF (opsional)">
+                      </div>
+                    </div>
+
+                    <div class="test-send-actions">
+                      <div id="testSendFeedback" class="help-text" role="status">
+                        Tombol Simpan akan langsung mengirim konten yang dipilih setelah konfirmasi.
+                      </div>
+                      <button type="submit" id="testSendButton" class="btn btn-coral">
+                        <i class="bi bi-send me-1"></i> Simpan
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </section>
             </section>
           </div>
         </div>

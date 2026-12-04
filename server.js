@@ -9,6 +9,7 @@ var path = require('path');
 var sendHistory = require('./sendHistory');
 var {
   sendMessage,
+  sendTestMessage,
   getGatewayStatus,
   getQrDataUrl,
   requestNewQr,
@@ -168,6 +169,98 @@ app.get('/admin/api/send-history', requireAdmin, function (req, res) {
     return res.status(500).json({
       success: false,
       message: 'Riwayat pengiriman tidak dapat dibaca.',
+    });
+  }
+});
+
+app.post('/admin/api/test-send', requireAdmin, async function (req, res) {
+  var { number, text, image, pdf } = req.body || {};
+  var contentTypes = [];
+
+  if (String(text || '').trim()) contentTypes.push('text');
+  if (image) contentTypes.push('image');
+  if (pdf) contentTypes.push('pdf');
+
+  if (!number || !contentTypes.length) {
+    return res.status(400).json({
+      success: false,
+      message: 'Nomor tujuan dan minimal satu jenis pesan wajib diisi.',
+    });
+  }
+
+  var fileNames = [];
+
+  if (image && image.name) fileNames.push(path.basename(String(image.name)));
+  if (pdf && pdf.name) fileNames.push(path.basename(String(pdf.name)));
+  if (contentTypes.indexOf('text') !== -1) fileNames.unshift('Pesan teks');
+
+  var historyId = null;
+
+  try {
+    historyId = sendHistory.buatRiwayat({
+      number: number,
+      noReg: 'UJI',
+      source: 'TEST',
+      contentTypes: contentTypes,
+      fileName: fileNames.join(', ') || 'Uji coba WhatsApp',
+    });
+  } catch (historyError) {
+    console.error('Gagal membuat riwayat uji coba:', historyError.message);
+  }
+
+  try {
+    var result = await sendTestMessage(number, {
+      text: text,
+      image: image,
+      pdf: pdf,
+    }, function (status, detail) {
+      if (!historyId) return;
+
+      try {
+        sendHistory.tambahLangkah(historyId, status, detail);
+      } catch (historyError) {
+        console.error('Gagal memperbarui riwayat uji coba:', historyError.message);
+      }
+    });
+
+    if (historyId) {
+      sendHistory.selesaikanRiwayat(
+        historyId,
+        'SENT',
+        'Uji coba berhasil dikirim ke ' + result.numberMasked + '.'
+      );
+    }
+
+    return res.json({
+      success: true,
+      message: 'Uji coba berhasil dikirim.',
+      data: result,
+    });
+  } catch (error) {
+    var sentTypes = Array.isArray(error.sentTypes) ? error.sentTypes : [];
+    var partial = sentTypes.length > 0;
+    var finalStatus = partial ? 'PARTIAL' : 'FAILED';
+    var errorMessage = error.message || 'Kesalahan tidak diketahui.';
+    var detailMessage = partial
+      ? 'Sebagian konten berhasil dikirim (' + sentTypes.join(', ') + '). Pengiriman berikutnya gagal: ' + errorMessage
+      : 'Uji coba gagal: ' + errorMessage;
+
+    if (historyId) {
+      try {
+        sendHistory.selesaikanRiwayat(historyId, finalStatus, detailMessage);
+      } catch (historyError) {
+        console.error('Gagal menyimpan status gagal uji coba:', historyError.message);
+      }
+    }
+
+    console.error('Gagal mengirim uji coba WhatsApp:', error.stack || error.message);
+    return res.status(400).json({
+      success: false,
+      partial: partial,
+      message: detailMessage,
+      data: {
+        sent: sentTypes,
+      },
     });
   }
 });

@@ -71,6 +71,8 @@ function buatRiwayat(data) {
     createdAt: now,
     updatedAt: now,
     noReg: noReg,
+    source: data.source || 'LAB_PDF',
+    contentTypes: Array.isArray(data.contentTypes) ? data.contentTypes.slice(0, 5) : ['pdf'],
     numberMasked: samarkanNomor(data.number),
     fileName: path.basename(String(data.fileName || '')),
     status: 'PROCESSING',
