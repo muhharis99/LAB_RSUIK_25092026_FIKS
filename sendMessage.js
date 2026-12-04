@@ -1185,7 +1185,7 @@ async function logoutAndSwitchAccount() {
     if (!lifecycleMasihAktif(operation)) {
       if (client === nextClient) {
         client = null;
-        await nextClient.destroy().catch(function () {});
+        await tutupClientWhatsApp(nextClient, 'cancelled logout replacement client');
       }
       return false;
     }
