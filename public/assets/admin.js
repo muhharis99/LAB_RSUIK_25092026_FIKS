@@ -103,7 +103,7 @@ jQuery(function ($) {
         }
 
         if (row && row.source === 'TEST') {
-            fileName = fileName.replace(/^Pesan teks,?\\s*/i, '');
+            fileName = fileName.replace(/^Pesan teks,?\s*/i, '');
             if (fileName.toLowerCase() === 'pesan teks') {
                 fileName = '';
             }
@@ -278,6 +278,11 @@ jQuery(function ($) {
                     previous: 'Sebelumnya'
                 }
             },
+            initComplete: function () {
+                $('#tableSendHistory_wrapper .dt-search input')
+                    .attr('placeholder', 'Cari riwayat...')
+                    .attr('aria-label', 'Cari riwayat pengiriman');
+            },
             columnDefs: [
                 { targets: 0, width: '13%' },
                 { targets: 1, width: '11%' },
@@ -289,11 +294,7 @@ jQuery(function ($) {
             ]
         });
 
-        $('#tableSendHistory').on('init.dt', function () {
-            $('#tableSendHistory_wrapper .dt-search input')
-                .attr('placeholder', 'Cari riwayat...')
-                .attr('aria-label', 'Cari riwayat pengiriman');
-        });
+
 
         $('#tableSendHistory tbody').on('click', '.btn-detail-history', function (event) {
             event.preventDefault();
