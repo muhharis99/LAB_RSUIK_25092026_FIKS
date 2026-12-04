@@ -254,7 +254,7 @@ app.post('/admin/api/test-send', requireAdmin, async function (req, res) {
     }
 
     console.error('Gagal mengirim uji coba WhatsApp:', error.stack || error.message);
-    return res.status(partial ? 207 : 400).json({
+    return res.status(400).json({
       success: false,
       partial: partial,
       message: detailMessage,
