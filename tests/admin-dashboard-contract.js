@@ -188,4 +188,19 @@ assert.ok(gateway.includes("if (activeLifecycleOperation === operation)"), 'A st
 assert.ok(gateway.includes("Proses reset sebelumnya belum selesai"), 'A timed-out reset cancellation must return an actionable error.');
 assert.ok(gateway.includes("if (!lifecycleMasihAktif(operation))"), 'A superseded reset must stop before creating or mutating the new client.');
 
+
+assert.ok(gateway.includes("require('./clientLifecycle')"), 'Gateway must use the bounded WhatsApp client lifecycle helper.');
+assert.ok(gateway.includes('async function tutupClientWhatsApp(targetClient, label)'), 'Gateway must log and centralize bounded WhatsApp client shutdown.');
+assert.ok(gateway.includes('var activeDeliveryCount = 0;') && gateway.includes('var restartRequested = false;'), 'Gateway must track active deliveries and pending restarts.');
+assert.ok(gateway.includes('async function tungguPengirimanAktif(timeoutMs)'), 'Manual restart must wait for active deliveries to finish.');
+assert.ok(gateway.includes('config.RESTART_SEND_DRAIN_TIMEOUT_MS: 20000') || gateway.includes('RESTART_SEND_DRAIN_TIMEOUT_MS: 20000'), 'Manual restart must have a bounded send-drain timeout.');
+assert.ok(gateway.includes('async function resetClientInternal()') && gateway.includes('async function resetClient(options)'), 'Internal protocol recovery must be separate from administrator restart drain.');
+assert.ok(gateway.includes("resetClient({ skipSendDrain: true })"), 'Protocol retries inside an active delivery must bypass the manual send-drain lock.');
+assert.ok(gateway.includes('async function sendMessageInternal(') && gateway.includes('async function sendTestMessageInternal('), 'Production and test sends must run through the active-delivery counter.');
+assert.ok(gateway.includes("jalankanPengirimanAktif('laboratorium'") && gateway.includes("jalankanPengirimanAktif('uji coba'"), 'All outbound WhatsApp deliveries must be tracked.');
+assert.ok(gateway.includes("tutupClientWhatsApp(oldClient, 'manual restart')"), 'Manual restart must use the bounded browser close helper.');
+assert.ok(gateway.includes("CLIENT_DESTROY_TIMEOUT_MS: 8000"), 'Browser destruction must have a finite timeout.');
+assert.ok(server.includes("error.code === 'SEND_IN_PROGRESS' ? 409 : 500"), 'Restart endpoint must report active-delivery conflicts clearly.');
+assert.ok(server.includes('Pengiriman aktif telah selesai'), 'Restart endpoint must report the send-drain behavior.');
+
 console.log('Admin dashboard contracts passed.');

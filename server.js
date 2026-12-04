@@ -285,9 +285,14 @@ app.post('/admin/api/qr', requireAdmin, async function (req, res) {
 app.post('/admin/api/restart', requireAdmin, async function (req, res) {
   try {
     await restartConnection();
-    res.json({ success: true, message: 'Koneksi WhatsApp sedang diinisialisasi ulang.' });
+    res.json({ success: true, message: 'Pengiriman aktif telah selesai. Koneksi WhatsApp sedang diinisialisasi ulang.' });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message || 'Restart gagal.' });
+    var statusCode = error.code === 'SEND_IN_PROGRESS' ? 409 : 500;
+    res.status(statusCode).json({
+      success: false,
+      code: error.code || 'RESTART_FAILED',
+      message: error.message || 'Restart gagal.',
+    });
   }
 });
 

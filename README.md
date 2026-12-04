@@ -280,6 +280,8 @@ Tombol **Restart Koneksi** tetap melakukan reset client terkontrol. Tombol **Log
 
 Dashboard menampilkan status `RECONNECTING`, jumlah percobaan, dan perkiraan waktu retry berikutnya. Status kembali `READY` setelah koneksi berhasil.
 
+Restart manual juga menjaga pengiriman yang sedang berlangsung. Gateway menahan permintaan kirim baru, menunggu pengiriman aktif selesai maksimal 20 detik, lalu menutup client WhatsApp. Penutupan Puppeteer diberi batas 8 detik; jika Chromium tidak merespons, proses browser lama dihentikan dan diverifikasi telah keluar sebelum client baru dibuat. Bila pengiriman belum selesai dalam batas waktu, restart dibatalkan dengan HTTP 409 agar pesan tidak sengaja terputus. Pengiriman otomatis internal yang sedang memulihkan ProtocolError dapat menjalankan reset tanpa menunggu dirinya sendiri.
+
 ## Riwayat pengiriman PDF LAB
 
 Dashboard admin menyediakan tab **Riwayat Pengiriman** dengan DataTables untuk menampilkan hasil pengiriman dari endpoint `POST /send`.
