@@ -151,17 +151,29 @@ function selesaikanOperasiLifecycle(operation) {
   }
 }
 
+function tungguPromiseDenganTimeout(promise, timeoutMs) {
+  return new Promise(function (resolve, reject) {
+    var timeoutTimer = setTimeout(function () {
+      resolve({ timedOut: true, value: null });
+    }, timeoutMs || 15000);
+
+    Promise.resolve(promise).then(function (value) {
+      clearTimeout(timeoutTimer);
+      resolve({ timedOut: false, value: value });
+    }).catch(function (error) {
+      clearTimeout(timeoutTimer);
+      reject(error);
+    });
+  });
+}
+
 async function tungguOperasiLifecycle(operation, timeoutMs) {
   if (!operation || !operation.done) {
     return true;
   }
 
-  var selesai = await Promise.race([
-    operation.done.then(function () { return true; }),
-    delay(timeoutMs || 15000).then(function () { return false; }),
-  ]);
-
-  return selesai;
+  var hasil = await tungguPromiseDenganTimeout(operation.done, timeoutMs || 15000);
+  return !hasil.timedOut;
 }
 
 
@@ -1040,14 +1052,16 @@ async function logoutAndSwitchAccount() {
     if (oldClient) {
       // Destroying the active browser also interrupts an initialize() call
       // owned by the reset/reconnect operation that this logout supersedes.
-      await Promise.race([
+      var logoutResult = await tungguPromiseDenganTimeout(
         oldClient.logout().catch(function (error) {
           lastError = error.message || String(error);
         }),
-        delay(5000).then(function () {
-          console.warn('⚠️ Logout WhatsApp melewati 5 detik; client akan ditutup paksa.');
-        }),
-      ]);
+        5000
+      );
+
+      if (logoutResult.timedOut) {
+        console.warn('⚠️ Logout WhatsApp melewati 5 detik; client akan ditutup paksa.');
+      }
 
       await oldClient.destroy().catch(function (error) {
         console.warn('⚠️ Gagal menutup client lama saat logout:', error.message);
