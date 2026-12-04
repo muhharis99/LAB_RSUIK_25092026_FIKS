@@ -395,7 +395,7 @@ jQuery(function ($) {
             return record.status === 'FAILED' || record.status === 'PARTIAL';
         }).length;
         var diproses = records.filter(function (record) {
-            return record.status !== 'SENT' && record.status !== 'FAILED';
+            return record.status !== 'SENT' && record.status !== 'FAILED' && record.status !== 'PARTIAL';
         }).length;
 
         $('#historySummary').text(
