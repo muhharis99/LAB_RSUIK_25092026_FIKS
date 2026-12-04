@@ -262,6 +262,24 @@ Batas file: gambar JPG/PNG/WEBP/GIF maksimal 8 MB; PDF maksimal 16 MB; pesan tek
 
 Hasil uji ikut dicatat di Riwayat Pengiriman dengan label **UJI COBA**, nomor tujuan tersamarkan, jenis konten, status, dan tahapan proses. Isi pesan teks/caption tidak disimpan. File upload hanya diproses dalam memori dan tidak disimpan sebagai file permanen di server.
 
+## Pemulihan koneksi WhatsApp otomatis
+
+Gateway menjalankan supervisor reconnect otomatis di dalam proses Node.js. Supervisor bekerja terpisah dari systemd dan memulihkan sesi WhatsApp tanpa menghentikan HTTP server pada port 9001.
+
+Perilaku pemulihan:
+- Event `disconnected` menandai client tidak READY dan menjadwalkan pembuatan ulang client.
+- Watchdog memeriksa status koneksi setiap 15 detik. Jika client READY tetapi `getState()` gagal atau tidak lagi `CONNECTED`, supervisor memulai pemulihan.
+- Kegagalan inisialisasi saat startup maupun saat reconnect juga dijadwalkan ulang.
+- Jarak retry bertahap: 5, 10, 20, 40, lalu maksimal 60 detik. Hanya satu proses reconnect yang boleh berjalan dalam satu waktu.
+- Client baru memakai direktori LocalAuth yang sama. Jika sesi tersimpan masih valid, WhatsApp dapat kembali READY tanpa scan QR.
+- Jika sesi tidak valid atau akun telah logout, event QR menghentikan retry otomatis dan dashboard menampilkan QR untuk pairing manual.
+- Jika terjadi `AUTH_FAILURE`, sistem tidak membuat loop Chromium tanpa batas; admin perlu melakukan pairing ulang.
+- Event dari client lama yang sudah diganti diabaikan agar tidak menimpa status client baru.
+
+Tombol **Restart Koneksi** tetap melakukan reset client terkontrol. Tombol **Logout & Ganti Nomor** tetap menghapus sesi lama dan memulai pairing baru; supervisor tidak mencoba menyambungkan kembali akun lama saat proses logout berlangsung. Penghentian systemd melalui SIGTERM/SIGINT membersihkan timer watchdog/reconnect dan menutup client WhatsApp sebelum proses berakhir.
+
+Dashboard menampilkan status `RECONNECTING`, jumlah percobaan, dan perkiraan waktu retry berikutnya. Status kembali `READY` setelah koneksi berhasil.
+
 ## Riwayat pengiriman PDF LAB
 
 Dashboard admin menyediakan tab **Riwayat Pengiriman** dengan DataTables untuk menampilkan hasil pengiriman dari endpoint `POST /send`.

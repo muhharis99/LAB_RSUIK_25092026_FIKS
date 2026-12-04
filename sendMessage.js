@@ -6,6 +6,7 @@ var axios = require('axios');
 var qrcodeTerminal = require('qrcode-terminal');
 var QRCode = require('qrcode');
 var sendHistory = require('./sendHistory');
+var reconnectPolicy = require('./reconnectPolicy');
 
 /**
  * whatsapp-web.js 1.34.7 currently has a media-send regression where the
@@ -76,6 +77,15 @@ var lastError = null;
 var lastQrAt = null;
 var connectedAt = null;
 var lastDisconnectReason = null;
+var reconnectTimer = null;
+var watchdogTimer = null;
+var reconnectAttempt = 0;
+var reconnectRunning = false;
+var watchdogRunning = false;
+var shuttingDown = false;
+var reconnectAt = null;
+var reconnectReason = null;
+var lastClientInitAt = 0;
 
 var config = {
   PORT: 9001,
@@ -85,6 +95,9 @@ var config = {
   PDF_MAX_MB: 16,
   PDF_URL_BASE:
     'http://192.168.0.16/serverx/assets/rme/pdf/172.16.18.18/Hasil-Pemeriksaan-Laboratorium-',
+  RECONNECT_BASE_DELAY_MS: 5000,
+  RECONNECT_MAX_DELAY_MS: 60000,
+  WATCHDOG_INTERVAL_MS: 15000,
 };
 
 function delay(ms) {
@@ -92,6 +105,266 @@ function delay(ms) {
     setTimeout(resolve, ms);
   });
 }
+
+async function initializeClientWithTimeout(targetClient) {
+  var timeoutTimer = null;
+  var timeoutPromise = new Promise(function (resolve, reject) {
+    timeoutTimer = setTimeout(function () {
+      reject(new Error('WhatsApp initialize timeout setelah ' + config.READY_TIMEOUT + ' ms.'));
+    }, config.READY_TIMEOUT);
+  });
+
+  try {
+    return await Promise.race([
+      targetClient.initialize(),
+      timeoutPromise,
+    ]);
+  } finally {
+    if (timeoutTimer) clearTimeout(timeoutTimer);
+  }
+}
+
+function hapusJadwalReconnect() {
+  if (reconnectTimer) {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+  }
+
+  reconnectAt = null;
+}
+
+function bolehReconnect() {
+  return reconnectPolicy.canReconnect(currentState, {
+    shuttingDown: shuttingDown,
+    isResetting: isResetting,
+    clientReady: clientReady,
+  });
+}
+
+function jadwalkanReconnect(reason) {
+  if (!bolehReconnect() || reconnectTimer || reconnectRunning) {
+    return false;
+  }
+
+  reconnectAttempt++;
+  var waitMs = reconnectPolicy.getReconnectDelay(
+    reconnectAttempt,
+    config.RECONNECT_BASE_DELAY_MS,
+    config.RECONNECT_MAX_DELAY_MS
+  );
+
+  reconnectReason = String(reason || 'Koneksi WhatsApp terputus.');
+  lastError = reconnectReason;
+  currentState = 'RECONNECTING';
+  reconnectAt = new Date(Date.now() + waitMs).toISOString();
+
+  console.warn(
+    '🔁 Reconnect WhatsApp dijadwalkan dalam ' +
+    Math.ceil(waitMs / 1000) +
+    ' detik (percobaan ' + reconnectAttempt + '). Alasan: ' +
+    reconnectReason
+  );
+
+  reconnectTimer = setTimeout(function () {
+    reconnectTimer = null;
+    reconnectAt = null;
+
+    jalankanReconnectOtomatis().catch(function (error) {
+      console.error('❌ Reconnect otomatis gagal:', error.message);
+    });
+  }, waitMs);
+
+  if (typeof reconnectTimer.unref === 'function') {
+    reconnectTimer.unref();
+  }
+
+  return true;
+}
+
+async function jalankanReconnectOtomatis() {
+  if (!bolehReconnect() || reconnectRunning) {
+    return false;
+  }
+
+  reconnectRunning = true;
+  var retryNeeded = false;
+  var retryReason = reconnectReason || 'Pemulihan koneksi WhatsApp.';
+  var reconnectClient = null;
+
+  try {
+    var oldClient = client;
+    client = null;
+    clientReady = false;
+    currentState = 'RECONNECTING';
+
+    if (oldClient) {
+      await oldClient.destroy().catch(function (error) {
+        console.warn('⚠️ Destroy client lama saat reconnect:', error.message);
+      });
+    }
+
+    await delay(1500);
+
+    if (shuttingDown || isResetting) {
+      return false;
+    }
+
+    var nextClient = createClient();
+    reconnectClient = nextClient;
+    client = nextClient;
+    lastClientInitAt = Date.now();
+
+    console.log('🔄 Membuat ulang WhatsApp client menggunakan sesi LocalAuth yang tersimpan...');
+    await initializeClientWithTimeout(nextClient);
+
+    if (nextClient === client && currentState === 'RECONNECTING') {
+      console.log('⏳ Client diinisialisasi; menunggu READY atau QR pairing.');
+    }
+
+    return true;
+  } catch (error) {
+    if (reconnectClient && client === reconnectClient && currentState !== 'QR' && currentState !== 'AUTH_FAILURE') {
+      client = null;
+      await reconnectClient.destroy().catch(function () {});
+    }
+
+    if (!shuttingDown && !isResetting && currentState !== 'QR' && currentState !== 'AUTH_FAILURE') {
+      currentState = 'ERROR';
+      clientReady = false;
+      lastError = error.message || String(error);
+      retryNeeded = true;
+      retryReason = 'Inisialisasi ulang gagal: ' + lastError;
+    }
+
+    return false;
+  } finally {
+    if (
+      !clientReady &&
+      currentState === 'DISCONNECTED' &&
+      !shuttingDown &&
+      !isResetting
+    ) {
+      retryNeeded = true;
+      retryReason = reconnectReason || 'Client terputus kembali saat proses reconnect.';
+    }
+
+    reconnectRunning = false;
+
+    if (retryNeeded) {
+      jadwalkanReconnect(retryReason);
+    }
+  }
+}
+
+function mulaiConnectionWatchdog() {
+  if (watchdogTimer) {
+    return;
+  }
+
+  watchdogTimer = setInterval(async function () {
+    if (
+      watchdogRunning ||
+      shuttingDown ||
+      isResetting ||
+      reconnectRunning ||
+      !client ||
+      currentState === 'QR' ||
+      currentState === 'AUTH_FAILURE' ||
+      currentState === 'LOGGING_OUT' ||
+      currentState === 'STOPPING'
+    ) {
+      return;
+    }
+
+    var monitoredClient = client;
+    watchdogRunning = true;
+
+    try {
+      var state = await monitoredClient.getState();
+
+      if (monitoredClient !== client || shuttingDown || isResetting) {
+        return;
+      }
+
+      if (state === 'CONNECTED') {
+        if (!clientReady) {
+          clientReady = true;
+          currentState = 'READY';
+          lastError = null;
+          reconnectAttempt = 0;
+          reconnectReason = null;
+          hapusJadwalReconnect();
+          connectedAt = connectedAt || new Date().toISOString();
+          console.log('🟢 Watchdog mendeteksi WhatsApp CONNECTED.');
+        }
+
+        return;
+      }
+
+      if (
+        state === 'UNPAIRED' ||
+        state === 'UNPAIRED_IDLE' ||
+        clientReady ||
+        currentState === 'READY' ||
+        Date.now() - lastClientInitAt >= config.READY_TIMEOUT
+      ) {
+        clientReady = false;
+        currentState = 'DISCONNECTED';
+        lastDisconnectReason = String(state || 'WhatsApp tidak merespons watchdog.');
+        jadwalkanReconnect('Watchdog mendeteksi koneksi tidak aktif: ' + lastDisconnectReason);
+      }
+    } catch (error) {
+      if (monitoredClient !== client || shuttingDown || isResetting) {
+        return;
+      }
+
+      if (
+        clientReady ||
+        currentState === 'READY' ||
+        Date.now() - lastClientInitAt >= config.READY_TIMEOUT
+      ) {
+        clientReady = false;
+        currentState = 'DISCONNECTED';
+        lastDisconnectReason = error.message || 'Watchdog gagal memeriksa koneksi.';
+        jadwalkanReconnect('Watchdog gagal memeriksa koneksi: ' + lastDisconnectReason);
+      }
+    } finally {
+      watchdogRunning = false;
+    }
+  }, config.WATCHDOG_INTERVAL_MS);
+
+  if (typeof watchdogTimer.unref === 'function') {
+    watchdogTimer.unref();
+  }
+}
+
+async function tungguReconnectOtomatis(timeoutMs) {
+  var start = Date.now();
+  var timeout = timeoutMs || (config.READY_TIMEOUT * 2);
+
+  while (Date.now() - start < timeout) {
+    if (clientReady && client) {
+      return true;
+    }
+
+    if (currentState === 'QR') {
+      throw new Error('WhatsApp memerlukan scan QR untuk menghubungkan akun.');
+    }
+
+    if (currentState === 'AUTH_FAILURE') {
+      throw new Error('Autentikasi WhatsApp gagal. Gunakan Logout & Ganti Nomor untuk pairing ulang.');
+    }
+
+    if (shuttingDown) {
+      throw new Error('Gateway sedang dihentikan.');
+    }
+
+    await delay(500);
+  }
+
+  return Boolean(clientReady && client);
+}
+
 
 function normalizeNumber(number) {
   var n = String(number || '').replace(/\D/g, '');
@@ -178,11 +451,19 @@ function createClient() {
   });
 
   newClient.on('qr', async function (qr) {
+    if (newClient !== client || shuttingDown) return;
+
+    hapusJadwalReconnect();
+    reconnectAttempt = 0;
+    reconnectReason = null;
     currentState = 'QR';
+    clientReady = false;
     qrDataUrl = await QRCode.toDataURL(qr, { width: 280, margin: 1 }).catch(function (error) {
       lastError = error.message || String(error);
       return null;
     });
+
+    if (newClient !== client || shuttingDown) return;
     lastQrAt = new Date().toISOString();
     console.log('\n📸 Scan QR berikut untuk login WhatsApp:\n');
     qrcodeTerminal.generate(qr, { small: true });
@@ -195,6 +476,7 @@ function createClient() {
   });
 
   newClient.on('authenticated', function () {
+    if (newClient !== client || shuttingDown) return;
     currentState = 'AUTHENTICATED';
     qrDataUrl = null;
     lastError = null;
@@ -202,6 +484,10 @@ function createClient() {
   });
 
   newClient.on('ready', function () {
+    if (newClient !== client || shuttingDown) return;
+    hapusJadwalReconnect();
+    reconnectAttempt = 0;
+    reconnectReason = null;
     clientReady = true;
     currentState = 'READY';
     qrDataUrl = null;
@@ -212,6 +498,8 @@ function createClient() {
   });
 
   newClient.on('auth_failure', function (msg) {
+    if (newClient !== client || shuttingDown) return;
+    hapusJadwalReconnect();
     clientReady = false;
     currentState = 'AUTH_FAILURE';
     lastError = String(msg || 'Authentication failure');
@@ -219,25 +507,38 @@ function createClient() {
   });
 
   newClient.on('disconnected', function (reason) {
+    if (newClient !== client || shuttingDown || isResetting || currentState === 'QR') return;
+
     clientReady = false;
     currentState = 'DISCONNECTED';
     qrDataUrl = null;
     lastDisconnectReason = String(reason || 'Disconnected');
     lastError = lastDisconnectReason;
-    console.log('⚠️ WhatsApp disconnected:', reason);
-    if (reason !== 'LOGOUT') {
-      console.log('ℹ️ Client disconnected; reconnect akan dicoba saat diperlukan.');
-    }
+
+    console.warn('⚠️ WhatsApp disconnected:', reason);
+    jadwalkanReconnect('Event disconnected: ' + lastDisconnectReason);
   });
 
   newClient.on('change_state', function (state) {
+    if (newClient !== client || shuttingDown) return;
+
     if (state === 'CONNECTED') {
+      hapusJadwalReconnect();
+      reconnectAttempt = 0;
+      reconnectReason = null;
       clientReady = true;
       currentState = 'READY';
       connectedAt = connectedAt || new Date().toISOString();
     } else if (state === 'UNPAIRED' || state === 'UNPAIRED_IDLE') {
       clientReady = false;
+
+      if (currentState === 'QR') {
+        return;
+      }
+
       currentState = 'DISCONNECTED';
+      lastDisconnectReason = String(state);
+      jadwalkanReconnect('WhatsApp berada pada status ' + state + '.');
     }
   });
 
@@ -254,15 +555,27 @@ async function waitUntilConnected(targetClient) {
     }
 
     if (clientReady) {
-      return;
+      return true;
+    }
+
+    if (currentState === 'QR') {
+      return false;
+    }
+
+    if (currentState === 'AUTH_FAILURE') {
+      throw new Error('Autentikasi WhatsApp gagal. Pairing ulang diperlukan.');
     }
 
     try {
       var state = await activeClient.getState();
       if (state === 'CONNECTED') {
         clientReady = true;
+        currentState = 'READY';
+        reconnectAttempt = 0;
+        reconnectReason = null;
+        hapusJadwalReconnect();
         console.log('🟢 WhatsApp CONNECTED & SIAP KIRIM');
-        return;
+        return true;
       }
     } catch (_) {
       // Tunggu percobaan berikutnya.
@@ -284,7 +597,7 @@ async function initializeClient() {
       client = createClient();
     }
 
-    await client.initialize();
+    await initializeClientWithTimeout(client);
   } catch (err) {
     clientReady = false;
     console.error('❌ Gagal initialize WhatsApp:', err.message);
@@ -295,6 +608,22 @@ async function initializeClient() {
 }
 
 async function resetClient() {
+  if (reconnectRunning) {
+    var reconnectStart = Date.now();
+
+    while (reconnectRunning && Date.now() - reconnectStart < config.READY_TIMEOUT * 2) {
+      await delay(500);
+    }
+
+    if (clientReady || currentState === 'QR') {
+      return true;
+    }
+
+    if (reconnectRunning) {
+      throw new Error('Reconnect otomatis masih berjalan. Coba kembali setelah beberapa saat.');
+    }
+  }
+
   if (isResetting) {
     console.log('🔄 Reset sudah berjalan, menunggu...');
 
@@ -303,54 +632,116 @@ async function resetClient() {
       await delay(1000);
     }
 
-    if (!clientReady) {
+    if (!clientReady && currentState !== 'QR') {
       throw new Error('Client belum CONNECTED setelah reset sebelumnya');
     }
 
     return;
   }
 
+  hapusJadwalReconnect();
   isResetting = true;
   clientReady = false;
+  currentState = 'RECONNECTING';
 
   console.log('🔄 Mereset WhatsApp client...');
 
   var oldClient = client;
+  client = null;
 
   try {
     if (oldClient) {
-      await oldClient.destroy().catch(function (e) {
-        console.log('ℹ️ destroy error (diabaikan):', e.message);
+      await oldClient.destroy().catch(function (error) {
+        console.log('ℹ️ destroy error (diabaikan):', error.message);
       });
     }
 
-    client = null;
-    await delay(2000);
+    await delay(1500);
 
-    client = createClient();
-    await client.initialize();
-    await waitUntilConnected(client);
+    if (shuttingDown) return false;
 
-    console.log('✅ Client berhasil direset & reconnected');
+    var nextClient = createClient();
+    client = nextClient;
+    lastClientInitAt = Date.now();
+    await initializeClientWithTimeout(nextClient);
+
+    var connected = await waitUntilConnected(nextClient);
+
+    if (connected) {
+      reconnectAttempt = 0;
+      reconnectReason = null;
+      console.log('✅ Client berhasil direset & reconnected');
+    } else if (currentState === 'QR') {
+      console.log('📸 Sesi tidak tersedia. QR pairing baru sudah disiapkan.');
+    }
+
+    return true;
+  } catch (error) {
+    clientReady = false;
+    currentState = 'ERROR';
+    lastError = error.message || String(error);
+
+    if (client && !clientReady) {
+      var failedClient = client;
+      client = null;
+      await failedClient.destroy().catch(function () {});
+    }
+
+    throw error;
   } finally {
     isResetting = false;
+
+    if (!clientReady && currentState !== 'QR' && currentState !== 'AUTH_FAILURE' && !shuttingDown) {
+      jadwalkanReconnect('Reset koneksi gagal; mencoba pemulihan otomatis.');
+    }
   }
 }
 
 async function ensureReady() {
-  if (clientReady && client) return;
+  if (clientReady && client) return true;
+
+  if (currentState === 'QR') {
+    throw new Error('WhatsApp belum terhubung. Scan QR pada dashboard terlebih dahulu.');
+  }
+
+  if (currentState === 'AUTH_FAILURE') {
+    throw new Error('Autentikasi WhatsApp gagal. Lakukan pairing ulang melalui dashboard.');
+  }
+
+  if (reconnectTimer || reconnectRunning || currentState === 'DISCONNECTED' || currentState === 'RECONNECTING' || currentState === 'ERROR') {
+    if (!reconnectTimer && !reconnectRunning) {
+      jadwalkanReconnect('Permintaan pengiriman memicu pemulihan koneksi.');
+    }
+
+    if (await tungguReconnectOtomatis(config.READY_TIMEOUT * 2)) {
+      return true;
+    }
+
+    throw new Error('WhatsApp belum siap setelah percobaan reconnect otomatis.');
+  }
 
   if (!client) {
     client = createClient();
-    await client.initialize();
+    lastClientInitAt = Date.now();
+    await initializeClientWithTimeout(client);
   }
 
   try {
     await waitUntilConnected(client);
-  } catch (err) {
-    console.warn('⚠️ Client belum ready, mencoba reset...', err.message);
-    await resetClient();
+  } catch (error) {
+    if (currentState === 'QR' || currentState === 'AUTH_FAILURE') {
+      throw error;
+    }
+
+    console.warn('⚠️ Client belum ready, menjadwalkan reconnect otomatis:', error.message);
+    jadwalkanReconnect(error.message);
+
+    if (!await tungguReconnectOtomatis(config.READY_TIMEOUT * 2)) {
+      throw new Error('WhatsApp belum siap setelah percobaan reconnect otomatis.');
+    }
   }
+
+  return true;
 }
 
 async function sendToOneNumber(number, message, onProgress) {
@@ -420,6 +811,10 @@ function getGatewayStatus() {
   return {
     state: currentState,
     ready: Boolean(clientReady && client),
+    autoReconnect: true,
+    reconnectAttempt: reconnectAttempt,
+    reconnectAt: reconnectAt,
+    reconnectReason: reconnectReason,
     qrAvailable: Boolean(qrDataUrl),
     account,
     lastQrAt,
@@ -433,20 +828,40 @@ function getQrDataUrl() {
   return qrDataUrl;
 }
 
+async function tungguReconnectBerjalan(timeoutMs) {
+  var start = Date.now();
+  var timeout = timeoutMs || (config.READY_TIMEOUT * 2);
+
+  while (reconnectRunning && Date.now() - start < timeout) {
+    await delay(500);
+  }
+
+  return !reconnectRunning;
+}
+
 async function requestNewQr() {
   if (clientReady) throw new Error('WhatsApp sudah READY. Logout akun saat ini untuk scan nomor baru.');
   if (isResetting) throw new Error('Proses reset sedang berjalan.');
+  if (!await tungguReconnectBerjalan()) {
+    throw new Error('Reconnect otomatis masih berjalan. Coba kembali setelah beberapa saat.');
+  }
+
+  hapusJadwalReconnect();
   isResetting = true;
   clientReady = false;
   currentState = 'STARTING';
   qrDataUrl = null;
+
   try {
     var oldClient = client;
     client = null;
     if (oldClient) await oldClient.destroy().catch(function () {});
     await delay(1000);
-    client = createClient();
-    await client.initialize();
+
+    var nextClient = createClient();
+    client = nextClient;
+    lastClientInitAt = Date.now();
+    await initializeClientWithTimeout(nextClient);
     return true;
   } catch (error) {
     currentState = 'ERROR';
@@ -454,17 +869,28 @@ async function requestNewQr() {
     throw error;
   } finally {
     isResetting = false;
+
+    if (currentState === 'ERROR' && !clientReady && !shuttingDown) {
+      jadwalkanReconnect('Pembuatan QR baru gagal; mencoba inisialisasi ulang.');
+    }
   }
 }
 
 async function logoutAndSwitchAccount() {
   if (isResetting) throw new Error('Proses reset sedang berjalan.');
+  if (!await tungguReconnectBerjalan()) {
+    throw new Error('Reconnect otomatis masih berjalan. Coba kembali setelah beberapa saat.');
+  }
+
+  hapusJadwalReconnect();
   isResetting = true;
   clientReady = false;
   currentState = 'LOGGING_OUT';
   qrDataUrl = null;
+
   var oldClient = client;
   client = null;
+
   try {
     if (oldClient) {
       await oldClient.logout().catch(function (error) {
@@ -472,12 +898,18 @@ async function logoutAndSwitchAccount() {
       });
       await oldClient.destroy().catch(function () {});
     }
+
     var authPath = path.join(__dirname, '.wwebjs_auth');
     if (fs.existsSync(authPath)) fs.rmSync(authPath, { recursive: true, force: true });
+
     await delay(1000);
     currentState = 'STARTING';
-    client = createClient();
-    await client.initialize();
+
+    var nextClient = createClient();
+    client = nextClient;
+    lastClientInitAt = Date.now();
+    await initializeClientWithTimeout(nextClient);
+
     return true;
   } catch (error) {
     currentState = 'ERROR';
@@ -485,11 +917,43 @@ async function logoutAndSwitchAccount() {
     throw error;
   } finally {
     isResetting = false;
+
+    if (currentState === 'ERROR' && !clientReady && !shuttingDown) {
+      jadwalkanReconnect('Inisialisasi akun pengganti gagal.');
+    }
   }
 }
 
 async function restartConnection() {
   await resetClient();
+  return true;
+}
+
+async function shutdownWhatsApp() {
+  if (shuttingDown) return true;
+
+  shuttingDown = true;
+  hapusJadwalReconnect();
+
+  if (watchdogTimer) {
+    clearInterval(watchdogTimer);
+    watchdogTimer = null;
+  }
+
+  clientReady = false;
+  currentState = 'STOPPING';
+
+  var oldClient = client;
+  client = null;
+
+  if (oldClient) {
+    await oldClient.destroy().catch(function (error) {
+      console.warn('⚠️ Gagal menutup WhatsApp client saat shutdown:', error.message);
+    });
+  }
+
+  currentState = 'STOPPED';
+  console.log('🛑 WhatsApp reconnect supervisor dihentikan.');
   return true;
 }
 
@@ -842,10 +1306,24 @@ async function sendMessage(numbers, message) {
   return results;
 }
 
-// Start WhatsApp once when this module is loaded.
+// Start WhatsApp and the automatic reconnect supervisor when this module loads.
 client = createClient();
-client.initialize().catch(function (err) {
-  console.error('❌ Initialisasi WhatsApp gagal:', err.message);
+lastClientInitAt = Date.now();
+mulaiConnectionWatchdog();
+
+initializeClientWithTimeout(client).catch(async function (error) {
+  var failedClient = client;
+  client = null;
+  clientReady = false;
+  currentState = 'ERROR';
+  lastError = error.message || String(error);
+
+  if (failedClient) {
+    await failedClient.destroy().catch(function () {});
+  }
+
+  console.error('❌ Initialisasi WhatsApp gagal:', error.message);
+  jadwalkanReconnect('Inisialisasi awal gagal: ' + lastError);
 });
 
 module.exports = {
@@ -856,4 +1334,5 @@ module.exports = {
   requestNewQr,
   logoutAndSwitchAccount,
   restartConnection,
+  shutdownWhatsApp,
 };
