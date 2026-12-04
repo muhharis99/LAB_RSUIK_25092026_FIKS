@@ -657,6 +657,14 @@ async function waitUntilConnected(targetClient, operationGeneration) {
 
     try {
       var state = await activeClient.getState();
+
+      if (
+        typeof operationGeneration === 'number' &&
+        !reconnectPolicy.isGenerationCurrent(lifecycleGeneration, operationGeneration)
+      ) {
+        throw new Error('Proses koneksi dibatalkan oleh tindakan administrator.');
+      }
+
       if (state === 'CONNECTED') {
         clientReady = true;
         currentState = 'READY';
@@ -1032,9 +1040,14 @@ async function logoutAndSwitchAccount() {
     if (oldClient) {
       // Destroying the active browser also interrupts an initialize() call
       // owned by the reset/reconnect operation that this logout supersedes.
-      await oldClient.logout().catch(function (error) {
-        lastError = error.message || String(error);
-      });
+      await Promise.race([
+        oldClient.logout().catch(function (error) {
+          lastError = error.message || String(error);
+        }),
+        delay(5000).then(function () {
+          console.warn('⚠️ Logout WhatsApp melewati 5 detik; client akan ditutup paksa.');
+        }),
+      ]);
 
       await oldClient.destroy().catch(function (error) {
         console.warn('⚠️ Gagal menutup client lama saat logout:', error.message);
