@@ -160,10 +160,10 @@ assert.ok(adminScript.includes("layout: {") && adminScript.includes("topStart: '
 
 assert.ok(dashboard.includes('<title>WhatsApp Gateway Laboratorium · RSUIK</title>'), 'Browser title must use WhatsApp Gateway Laboratorium.');
 assert.ok(dashboard.includes('id="pageTitle">WhatsApp Gateway Laboratorium</h1>'), 'Header title must use WhatsApp Gateway Laboratorium.');
-assert.ok(dashboard.includes('src="http://192.168.0.16/serverx/assets/public/img/banner/rsi.png"'), 'Header must use the supplied RSUIK logo image.');
-assert.ok(dashboard.includes('alt="Logo RSU Islam Klaten"'), 'Header logo must have accessible alternative text.');
+assert.ok(dashboard.includes('<link rel="icon" type="image/png" href="http://192.168.0.16/serverx/assets/public/img/banner/rsi.png">'), 'RSUIK logo must be used as the browser tab favicon.');
+assert.ok(!dashboard.slice(dashboard.indexOf('<header class="topbar">'), dashboard.indexOf('</header>')).includes('<img'), 'RSUIK logo must not be displayed inside the page header.');
 assert.ok(dashboard.includes('Login WhatsApp Gateway'), 'Login card title must no longer say Login RME.');
 assert.ok(adminScript.includes("$('#pageTitle').text('WhatsApp Gateway Laboratorium');") && !adminScript.includes("Pengelolaan Gateway WhatsApp Laboratorium"), 'Login and dashboard transitions must preserve the new application title.');
-assert.ok(adminCss.includes('.topbar-logo') && adminCss.includes('object-fit: contain;'), 'Header logo must have responsive sizing without distortion.');
+assert.ok(!adminCss.includes('.topbar-logo'), 'Header logo layout styles must be removed after moving the image to the browser favicon.');
 
 console.log('Admin dashboard contracts passed.');
