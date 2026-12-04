@@ -68,6 +68,7 @@ jQuery(function ($) {
             PROCESSING: { label: 'DIPROSES', className: 'history-status-processing' },
             SENT: { label: 'TERKIRIM', className: 'history-status-sent' },
             FAILED: { label: 'GAGAL', className: 'history-status-failed' },
+            PARTIAL: { label: 'PARSIAL', className: 'history-status-partial' },
             TEXT_SENDING: { label: 'KIRIM TEKS', className: 'history-status-processing' },
             TEXT_SENT: { label: 'TEKS TERKIRIM', className: 'history-status-sent' },
             IMAGE_SENDING: { label: 'KIRIM GAMBAR', className: 'history-status-processing' },
@@ -391,7 +392,7 @@ jQuery(function ($) {
             return record.status === 'SENT';
         }).length;
         var gagal = records.filter(function (record) {
-            return record.status === 'FAILED';
+            return record.status === 'FAILED' || record.status === 'PARTIAL';
         }).length;
         var diproses = records.filter(function (record) {
             return record.status !== 'SENT' && record.status !== 'FAILED';
@@ -400,7 +401,7 @@ jQuery(function ($) {
         $('#historySummary').text(
             'Total: ' + total +
             ' | Terkirim: ' + terkirim +
-            ' | Gagal: ' + gagal +
+            ' | Gagal/parsial: ' + gagal +
             ' | Sedang diproses: ' + diproses
         );
     }
