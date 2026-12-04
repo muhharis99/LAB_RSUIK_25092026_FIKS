@@ -140,4 +140,16 @@ assert.ok(gateway.includes("retryNeeded = true;") && gateway.includes("currentSt
 assert.ok(gateway.includes("new Date(Date.now() + waitMs).toISOString()"), 'Reconnect status must expose the next retry time.');
 assert.ok(gateway.includes("WATCHDOG_INTERVAL_MS: 15000") && gateway.includes("getState()"), 'Watchdog must periodically inspect the real WhatsApp client state.');
 
+
+assert.ok(dashboard.includes('history-table-wrap'), 'History table must have its own responsive layout wrapper.');
+assert.ok(dashboard.includes('history-feedback'), 'History feedback must use the dedicated status line.');
+assert.ok(dashboard.includes('Konten / Dokumen'), 'History table must label both text/media and PDF document content.');
+assert.ok(adminScript.includes('function renderDokumenRiwayat(data, type, row)'), 'History must render media types and file names separately.');
+assert.ok(adminScript.includes('history-summary-card'), 'History totals must render as separate summary cards.');
+assert.ok(adminScript.includes('function renderWaktuRiwayat(data, type)'), 'History timestamps must use a compact two-line layout.');
+assert.ok(adminScript.includes("targets: 3, width: '25%'"), 'Document column must receive a wider share of the table.');
+assert.ok(adminCss.includes('.history-summary-card') && adminCss.includes('grid-template-columns: repeat(4, minmax(0, 1fr));'), 'History summary cards must align in a four-column desktop grid.');
+assert.ok(adminCss.includes('.dt-layout-row') && adminCss.includes('.dt-paging'), 'DataTables controls must use aligned spacing.');
+assert.ok(adminCss.includes('#tableSendHistory.dataTable thead > tr > th'), 'History table headers must preserve the RSUIK green theme.');
+
 console.log('Admin dashboard contracts passed.');
