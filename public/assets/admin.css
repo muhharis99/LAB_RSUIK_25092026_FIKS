@@ -1260,430 +1260,139 @@
     }
 
 
-    /* Delivery history: balanced summary cards, readable columns and compact controls. */
     .send-history-toolbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 14px;
-    }
-    .send-history-heading {
-      min-width: 0;
-    }
-    .send-history-heading strong {
-      display: block;
-      margin-bottom: 4px;
-      color: #333;
-      font-size: 13px;
-      font-weight: 700;
-    }
-    .send-history-heading .help-text {
-      color: #888;
-      font-size: 11px;
-      line-height: 1.45;
-    }
-    #refreshHistory {
-      flex: 0 0 auto;
-      min-width: 138px;
-      min-height: 32px;
-      padding: 6px 11px;
-      font-size: 11px;
+      gap: 12px;
+      margin-bottom: 8px;
     }
     .send-history-summary {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 10px;
-      margin: 0 0 10px;
-      padding: 0;
-      border: 0;
-      background: transparent;
-    }
-    .history-summary-card {
-      display: flex;
-      align-items: center;
-      min-width: 0;
-      gap: 10px;
-      min-height: 62px;
-      padding: 10px 12px;
-      border: 1px solid #dedede;
-      border-left: 3px solid #aab3ad;
-      background: #fff;
-    }
-    .history-summary-total { border-left-color: #399f70; }
-    .history-summary-sent { border-left-color: #399f70; }
-    .history-summary-failed { border-left-color: #dc7777; }
-    .history-summary-processing { border-left-color: #e2bd58; }
-    .history-summary-icon {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex: 0 0 32px;
-      width: 32px;
-      height: 32px;
-      background: #f2f6f3;
-      color: #399f70;
-      font-size: 15px;
-    }
-    .history-summary-failed .history-summary-icon {
-      background: #fbf1f1;
-      color: #c45b5b;
-    }
-    .history-summary-processing .history-summary-icon {
-      background: #fff8e7;
-      color: #9a741c;
-    }
-    .history-summary-copy {
-      display: flex;
-      min-width: 0;
-      flex-direction: column;
-      gap: 3px;
-    }
-    .history-summary-label {
-      color: #777;
-      font-size: 10px;
-      line-height: 1.2;
-    }
-    .history-summary-value {
-      color: #333;
-      font-size: 19px;
-      font-weight: 700;
-      line-height: 1;
-      font-variant-numeric: tabular-nums;
-    }
-    .history-summary-empty {
-      grid-column: 1 / -1;
-      padding: 10px 12px;
-      border: 1px solid #dedede;
-      background: #f7f9f7;
-      color: #777;
+      padding: 8px 10px;
+      border: 1px solid #d7ddd8;
+      background: #f5f7f5;
+      color: #555;
       font-size: 11px;
-    }
-    .history-feedback {
-      min-height: 18px;
-      margin: 0 0 8px;
-      color: #888;
-      font-size: 10px;
-    }
-    .history-feedback:not(:empty)::before {
-      content: '';
-      display: inline-block;
-      width: 6px;
-      height: 6px;
-      margin: 0 6px 1px 1px;
-      border-radius: 50%;
-      background: #399f70;
-    }
-    .history-feedback-empty:not(:empty)::before {
-      background: #d0a13b;
-    }
-    .history-table-wrap {
-      width: 100%;
-      padding: 0;
-      border: 1px solid #dedede;
-      background: #fff;
     }
     #tableSendHistory {
       width: 100% !important;
-      min-width: 760px;
-      margin: 0 !important;
-      table-layout: fixed;
+      margin-bottom: 0;
       color: #333;
       font-family: var(--theme-font);
       font-size: 11px;
-      border-collapse: separate;
-      border-spacing: 0;
     }
-    #tableSendHistory thead th,
-    #tableSendHistory.dataTable thead > tr > th {
-      padding: 10px 9px !important;
-      border: 1px solid #2d895f !important;
-      background: var(--green) !important;
-      color: #fff !important;
-      font-size: 10px;
-      font-weight: 700;
-      line-height: 1.3;
+    #tableSendHistory thead th {
+      padding: 8px;
+      border: 1px solid #2d895f;
+      background: var(--green);
+      color: #fff;
+      font-weight: 600;
       vertical-align: middle;
-      white-space: nowrap;
     }
     #tableSendHistory tbody td {
-      padding: 10px 9px !important;
-      border-right: 1px solid #e3e5e3 !important;
-      border-bottom: 1px solid #e3e5e3 !important;
-      background: #fff;
-      color: #444;
-      line-height: 1.45;
+      padding: 7px 8px;
+      border: 1px solid #d5d5d5;
       vertical-align: middle;
     }
-    #tableSendHistory tbody tr:nth-child(even) td {
-      background: #fafbfa;
-    }
-    #tableSendHistory tbody tr:hover td {
-      background: #f1f7f3;
-    }
-    #tableSendHistory tbody tr:last-child td {
-      border-bottom: 0 !important;
-    }
-    #tableSendHistory .history-col-time,
-    #tableSendHistory .history-col-reg,
-    #tableSendHistory .history-col-number,
-    #tableSendHistory .history-col-status,
-    #tableSendHistory .history-col-detail {
-      white-space: nowrap;
-    }
-    .history-date-cell {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      min-width: 92px;
-      font-variant-numeric: tabular-nums;
-    }
-    .history-date-cell strong {
-      color: #444;
-      font-size: 10px;
-      font-weight: 600;
-    }
-    .history-date-cell span {
-      color: #888;
-      font-size: 10px;
-    }
-    .history-registration {
-      display: inline-block;
-      color: #444;
-      font-weight: 600;
-      letter-spacing: .1px;
-    }
-    .history-phone {
-      color: #444;
-      font-size: 11px;
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-    }
-    .history-document-cell {
-      display: flex;
-      min-width: 180px;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 6px;
-    }
-    .history-content-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-    }
-    .history-content-tag {
-      display: inline-block;
-      padding: 2px 6px;
-      border: 1px solid #d7e7dc;
-      background: #eff7f1;
-      color: #367c54;
-      font-size: 9px;
-      font-weight: 700;
-      line-height: 1.3;
-      white-space: nowrap;
-    }
-    .history-content-text {
-      border-color: #d9e5f2;
-      background: #f1f6fb;
-      color: #456b91;
-    }
-    .history-content-image {
-      border-color: #e8dfc5;
-      background: #fbf7eb;
-      color: #846d30;
-    }
-    .history-file-name {
-      max-width: 100%;
-      color: #666;
-      font-size: 10px;
-      line-height: 1.45;
-      overflow-wrap: anywhere;
-      word-break: break-word;
-    }
-    .history-last-message {
-      max-width: 230px;
-      color: #666;
-      font-size: 10px;
-      line-height: 1.45;
-      overflow-wrap: anywhere;
-    }
-    .history-muted {
-      color: #aaa;
-    }
     .history-status {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 76px;
-      padding: 5px 8px;
+      display: inline-block;
+      padding: 3px 7px;
       border: 1px solid transparent;
-      font-size: 9px;
+      font-size: 10px;
       font-weight: 700;
-      line-height: 1.2;
-      letter-spacing: .25px;
       white-space: nowrap;
     }
     .history-status-processing {
-      border-color: #ead68e;
-      background: #fff8df;
-      color: #806719;
+      border-color: #e5ce74;
+      background: #fff4c8;
+      color: #735b12;
     }
     .history-status-sent {
-      border-color: #a6d5b8;
-      background: #eaf6ee;
-      color: #2b7549;
+      border-color: #7bc69b;
+      background: #e2f4e9;
+      color: #246c43;
     }
     .history-status-failed {
-      border-color: #e5b1b1;
-      background: #fdf0f0;
-      color: #a43d3d;
+      border-color: #e29a9a;
+      background: #fbe4e4;
+      color: #9b2f2f;
     }
     .history-status-partial {
       border-color: #e3b36b;
-      background: #fff4e3;
+      background: #fff0d8;
       color: #805313;
     }
-    .btn-detail-history {
-      min-width: 76px;
-      min-height: 28px;
-      padding: 5px 8px;
-      white-space: nowrap;
+    .history-detail-header {
+      display: grid;
+      gap: 7px;
+      padding: 10px;
+      border: 1px solid #ddd;
+      background: #f7f7f7;
+      text-align: left;
+      font-size: 12px;
+    }
+    .history-step-list {
+      margin: 14px 0 0;
+      padding-left: 24px;
+      text-align: left;
+    }
+    .history-step-list li {
+      margin-bottom: 10px;
+      padding-left: 4px;
+      line-height: 1.5;
+    }
+    .history-step-status {
+      display: inline-block;
+      margin-left: 5px;
+      color: #368e63;
+      font-size: 10px;
+      font-weight: 700;
     }
     div.dt-container {
-      width: 100%;
-      padding: 10px;
       font-family: var(--theme-font);
       font-size: 11px;
     }
-    div.dt-container .dt-layout-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin: 0 0 10px;
-    }
-    div.dt-container .dt-layout-row:last-child {
-      margin: 10px 0 0;
-    }
-    div.dt-container .dt-layout-cell {
-      min-width: 0;
-    }
-    div.dt-container .dt-length,
-    div.dt-container .dt-search {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      color: #555;
-      font-size: 10px;
-      white-space: nowrap;
-    }
-    div.dt-container .dt-search input {
-      width: 190px;
-      max-width: 100%;
-    }
     div.dt-container .dt-search input,
     div.dt-container .dt-length select {
-      min-height: 27px;
-      height: 27px;
-      margin: 0;
-      padding: 3px 7px;
-      border: 1px solid #cfd5d0;
+      min-height: 24px;
+      height: 24px;
+      padding: 1px 6px;
+      border: 1px solid #ccc;
       border-radius: 0;
-      background: #fff;
-      color: #333;
       font-family: var(--theme-font);
       font-size: 11px;
       box-shadow: none;
     }
     div.dt-container .dt-search input:focus,
     div.dt-container .dt-length select:focus {
-      border-color: #69a987;
+      border-color: #66afe9;
       outline: 0;
-      box-shadow: 0 0 0 2px rgba(57, 159, 112, .12);
-    }
-    div.dt-container .dt-info {
-      padding: 0;
-      color: #888;
-      font-size: 10px;
-      line-height: 1.4;
-    }
-    div.dt-container .dt-paging {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: flex-end;
-      gap: 4px;
+      box-shadow: 0 0 5px rgba(102, 175, 233, .4);
     }
     div.dt-container .dt-paging .dt-paging-button {
-      min-width: 30px;
-      min-height: 28px;
-      margin: 0 !important;
-      padding: 5px 9px !important;
-      border: 1px solid #d4d9d5 !important;
+      min-width: 28px;
+      min-height: 25px;
+      margin-left: 2px;
+      padding: 3px 7px !important;
+      border: 1px solid #ccc !important;
       border-radius: 0 !important;
       background: #fff !important;
-      color: #555 !important;
-      font-size: 10px;
-      line-height: 1.2;
-    }
-    div.dt-container .dt-paging .dt-paging-button:hover:not(.disabled) {
-      border-color: #399f70 !important;
-      background: #eff7f1 !important;
-      color: #286d49 !important;
+      color: #333 !important;
+      font-size: 11px;
     }
     div.dt-container .dt-paging .dt-paging-button.current {
-      border-color: #399f70 !important;
-      background: #399f70 !important;
+      border-color: var(--green) !important;
+      background: var(--green) !important;
       color: #fff !important;
-    }
-    div.dt-container .dt-paging .dt-paging-button.disabled {
-      opacity: .45;
-      cursor: default;
-    }
-    .history-footnote {
-      margin: 9px 0 0;
-      color: #999;
-      font-size: 10px;
-      line-height: 1.45;
-    }
-    @media (max-width: 900px) {
-      .send-history-summary {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-      div.dt-container .dt-search input {
-        width: 150px;
-      }
     }
     @media (max-width: 680px) {
       .send-history-toolbar {
-        align-items: stretch;
+        align-items: flex-start;
         flex-direction: column;
       }
       #refreshHistory {
         width: 100%;
       }
-      .send-history-summary {
-        gap: 7px;
-      }
-      .history-summary-card {
-        min-height: 56px;
-        padding: 8px;
-      }
-      div.dt-container .dt-layout-row {
-        align-items: flex-start;
-        flex-direction: column;
-        gap: 8px;
-      }
-      div.dt-container .dt-layout-cell {
-        width: 100%;
-      }
-      div.dt-container .dt-search {
-        width: 100%;
-      }
-      div.dt-container .dt-search input {
-        flex: 1;
-        width: auto;
-      }
-      div.dt-container .dt-paging {
-        justify-content: flex-start;
-      }
     }
+
+
