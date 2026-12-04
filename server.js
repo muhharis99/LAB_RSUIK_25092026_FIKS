@@ -238,8 +238,23 @@ app.get('/admin/api/session', requireAdmin, function (req, res) {
 });
 
 app.get('/admin/api/status', requireAdmin, function (req, res) {
+  var gatewayStatus = getGatewayStatus();
+
+  // LAB needs connection state for Data Gateway and Pairing, but diagnostic
+  // details are reserved for the full EDP administrator role.
+  if (req.admin.role !== 'EDP') {
+    gatewayStatus = {
+      ...gatewayStatus,
+      error: null,
+      lastDisconnectReason: null,
+    };
+  }
+
   res.set('Cache-Control', 'no-store');
-  res.json({ success: true, ...getGatewayStatus() });
+  return res.json({
+    success: true,
+    ...gatewayStatus,
+  });
 });
 
 app.get('/admin/api/send-history', requireAdmin, function (req, res) {
