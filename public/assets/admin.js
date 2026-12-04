@@ -9,6 +9,7 @@ jQuery(function ($) {
     var xhrLogout = null;
     var xhrSession = null;
     var xhrHistory = null;
+    var xhrTestSend = null;
     var refreshTimer = null;
     var historyTimer = null;
     var tableRiwayatPengiriman = null;
@@ -67,6 +68,12 @@ jQuery(function ($) {
             PROCESSING: { label: 'DIPROSES', className: 'history-status-processing' },
             SENT: { label: 'TERKIRIM', className: 'history-status-sent' },
             FAILED: { label: 'GAGAL', className: 'history-status-failed' },
+            TEXT_SENDING: { label: 'KIRIM TEKS', className: 'history-status-processing' },
+            TEXT_SENT: { label: 'TEKS TERKIRIM', className: 'history-status-sent' },
+            IMAGE_SENDING: { label: 'KIRIM GAMBAR', className: 'history-status-processing' },
+            IMAGE_SENT: { label: 'GAMBAR TERKIRIM', className: 'history-status-sent' },
+            PDF_SENDING: { label: 'KIRIM PDF', className: 'history-status-processing' },
+            PDF_SENT: { label: 'PDF TERKIRIM', className: 'history-status-sent' },
             PDF_DOWNLOADING: { label: 'AMBIL PDF', className: 'history-status-processing' },
             PDF_READY: { label: 'PDF SIAP', className: 'history-status-sent' },
             RECIPIENT_RESOLVED: { label: 'PENERIMA DITEMUKAN', className: 'history-status-sent' },
@@ -104,8 +111,9 @@ jQuery(function ($) {
                 },
                 {
                     data: 'noReg',
-                    render: function (data, type) {
-                        return type === 'display' ? escapeHtml(data || '-') : (data || '');
+                    render: function (data, type, row) {
+                        var noRegValue = row && row.source === 'TEST' ? 'UJI COBA' : (data || '-');
+                        return type === 'display' ? escapeHtml(noRegValue) : noRegValue;
                     }
                 },
                 {
@@ -197,10 +205,151 @@ jQuery(function ($) {
         return tableRiwayatPengiriman;
     }
 
+    function fileKeDataUji(file) {
+        return new Promise(function (resolve, reject) {
+            if (!file) {
+                resolve(null);
+                return;
+            }
+
+            var reader = new FileReader();
+
+            reader.onload = function () {
+                resolve({
+                    name: file.name,
+                    mimeType: file.type,
+                    data: reader.result
+                });
+            };
+
+            reader.onerror = function () {
+                reject(new Error('File gagal dibaca oleh browser.'));
+            };
+
+            reader.readAsDataURL(file);
+        });
+    }
+
+    function kirimPermintaanUjiCoba(payload) {
+        if (requestMasihAktif(xhrTestSend)) {
+            return false;
+        }
+
+        $('#testSendButton')
+            .prop('disabled', true)
+            .html('<span class="spinner-border spinner-border-sm me-1"></span> Mengirim...');
+
+        $('#testSendFeedback').text('Gateway sedang mengirim pesan uji. Periksa tab Riwayat Pengiriman untuk detail proses.');
+
+        var xhrPermintaan = null;
+
+        xhrPermintaan = ajaxGateway({
+            url: '/admin/api/test-send',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(payload),
+            success: function (response) {
+                var sent = response && response.data && Array.isArray(response.data.sent)
+                    ? response.data.sent.join(', ')
+                    : 'konten uji';
+
+                $('#testSendFeedback').text('Berhasil dikirim: ' + sent + '.');
+
+                if (window.Swal) {
+                    Swal.fire({
+                        title: 'Uji coba berhasil',
+                        text: response.message || 'Konten berhasil dikirim ke nomor tujuan.',
+                        icon: 'success',
+                        confirmButtonText: 'Tutup',
+                        confirmButtonColor: '#399f70'
+                    });
+                } else {
+                    window.alert(response.message || 'Uji coba berhasil dikirim.');
+                }
+
+                $('#testSendText').val('');
+                $('#testSendImage').val('');
+                $('#testSendImageCaption').val('');
+                $('#testSendPdf').val('');
+                $('#testSendPdfCaption').val('');
+
+                if ($('#panelHistory').hasClass('active')) {
+                    muatRiwayatPengiriman();
+                }
+            },
+            error: function (xhr, textStatus) {
+                if (textStatus === 'abort') {
+                    return;
+                }
+
+                var message = xhr.responseJSON && xhr.responseJSON.message
+                    ? xhr.responseJSON.message
+                    : 'Uji coba gagal dikirim.';
+
+                $('#testSendFeedback').text(message);
+                tampilkanPesanError(xhr, message);
+
+                if ($('#panelHistory').hasClass('active')) {
+                    muatRiwayatPengiriman();
+                }
+            },
+            complete: function () {
+                if (xhrTestSend === xhrPermintaan) {
+                    xhrTestSend = null;
+                }
+
+                $('#testSendButton')
+                    .prop('disabled', false)
+                    .html('<i class="bi bi-send me-1"></i> Simpan');
+            }
+        });
+
+        xhrTestSend = xhrPermintaan;
+
+        return false;
+    }
+
+    function konfirmasiSimpanUjiCoba(payload) {
+        var contentTypes = [];
+
+        if (payload.text) contentTypes.push('pesan teks');
+        if (payload.image) contentTypes.push('gambar');
+        if (payload.pdf) contentTypes.push('PDF');
+
+        var summary = contentTypes.join(', ');
+
+        if (!window.Swal) {
+            if (!window.confirm('Kirim uji coba ' + summary + ' ke ' + payload.number + '?')) {
+                return false;
+            }
+
+            return kirimPermintaanUjiCoba(payload);
+        }
+
+        Swal.fire({
+            title: 'Simpan dan kirim uji coba?',
+            text: 'Konten (' + summary + ') akan langsung dikirim ke nomor ' + payload.number + '.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Ya, Kirim',
+            cancelButtonText: 'Batal',
+            confirmButtonColor: '#399f70',
+            cancelButtonColor: '#a5a5a5',
+            focusCancel: true
+        }).then(function (result) {
+            if (result.isConfirmed) {
+                kirimPermintaanUjiCoba(payload);
+            }
+        });
+
+        return false;
+    }
+
     function tampilkanDetailRiwayat(record) {
         var steps = Array.isArray(record.steps) ? record.steps : [];
         var html = '<div class="history-detail-header">' +
-            '<div><strong>No. Registrasi:</strong> ' + escapeHtml(record.noReg || '-') + '</div>' +
+            '<div><strong>Jenis Pengiriman:</strong> ' + escapeHtml(record.source === 'TEST' ? 'Uji Coba' : 'Hasil Laboratorium') + '</div>' +
+            '<div><strong>No. Registrasi:</strong> ' + escapeHtml(record.source === 'TEST' ? 'UJI COBA' : (record.noReg || '-')) + '</div>' +
             '<div><strong>Nomor Tujuan:</strong> ' + escapeHtml(record.numberMasked || '-') + '</div>' +
             '<div><strong>Dokumen:</strong> ' + escapeHtml(record.fileName || '-') + '</div>' +
             '<div><strong>Status:</strong> ' + escapeHtml(labelStatusRiwayat(record.status).label) + '</div>' +
@@ -907,6 +1056,83 @@ jQuery(function ($) {
         } else {
             hentikanPembaruanRiwayat();
         }
+
+        return false;
+    });
+
+    $('#testSendForm').on('submit', function (event) {
+        event.preventDefault();
+
+        if (requestMasihAktif(xhrTestSend)) {
+            return false;
+        }
+
+        var number = $.trim(String($('#testSendNumber').val() || ''));
+        var textMessage = $.trim(String($('#testSendText').val() || ''));
+        var imageFile = $('#testSendImage')[0].files[0] || null;
+        var pdfFile = $('#testSendPdf')[0].files[0] || null;
+
+        if (!number) {
+            $('#testSendFeedback').text('Nomor WhatsApp tujuan wajib diisi.');
+            return false;
+        }
+
+        if (!textMessage && !imageFile && !pdfFile) {
+            $('#testSendFeedback').text('Isi pesan teks atau pilih file gambar/PDF.');
+            return false;
+        }
+
+        if (textMessage.length > 4000) {
+            $('#testSendFeedback').text('Pesan teks maksimal 4.000 karakter.');
+            return false;
+        }
+
+        if (imageFile && imageFile.size > 8 * 1024 * 1024) {
+            $('#testSendFeedback').text('Ukuran gambar maksimal 8 MB.');
+            return false;
+        }
+
+        if (imageFile && ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].indexOf(imageFile.type) === -1) {
+            $('#testSendFeedback').text('Format gambar harus JPG, PNG, WEBP, atau GIF.');
+            return false;
+        }
+
+        if (pdfFile && pdfFile.size > 16 * 1024 * 1024) {
+            $('#testSendFeedback').text('Ukuran PDF maksimal 16 MB.');
+            return false;
+        }
+
+        if (pdfFile && pdfFile.type !== 'application/pdf') {
+            $('#testSendFeedback').text('File yang dipilih harus berupa PDF.');
+            return false;
+        }
+
+        Promise.all([
+            fileKeDataUji(imageFile),
+            fileKeDataUji(pdfFile)
+        ]).then(function (files) {
+            var payload = {
+                number: number,
+                text: textMessage,
+                image: files[0] ? {
+                    name: files[0].name,
+                    mimeType: files[0].mimeType,
+                    data: files[0].data,
+                    caption: $.trim(String($('#testSendImageCaption').val() || ''))
+                } : null,
+                pdf: files[1] ? {
+                    name: files[1].name,
+                    mimeType: files[1].mimeType,
+                    data: files[1].data,
+                    caption: $.trim(String($('#testSendPdfCaption').val() || ''))
+                } : null
+            };
+
+            konfirmasiSimpanUjiCoba(payload);
+        }).catch(function (error) {
+            $('#testSendFeedback').text(error.message || 'File gagal diproses.');
+            tampilkanPesanError(null, error.message || 'File gagal diproses.');
+        });
 
         return false;
     });
